@@ -1,4 +1,4 @@
-const CACHE_NAME = 'mafakrati-v1';
+const CACHE_NAME = 'mafakrati-v2';
 const ASSETS = [
   './',
   './index.html',
