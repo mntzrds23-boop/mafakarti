@@ -1,0 +1,1172 @@
+(() => {
+      'use strict';
+
+      /* =========================================
+         1. Storage Module
+      ========================================= */
+      const STORAGE_KEY = 'arabic_notes_app_v1';
+
+      const DEFAULT_SETTINGS = {
+        theme: 'light',
+        palette: 'indigo',
+        layout: 'grid'
+      };
+
+      const SEED_NOTES = [
+        {
+          id: 'seed-1',
+          format: 'checklist',
+          title: 'مهام اليوم السريعة',
+          content: '',
+          items: [
+            { id: 'i-1', text: 'مراجعة جدول الأعمال الصباحي', done: true },
+            { id: 'i-2', text: 'كتابة ملخص الأفكار الجديدة', done: false },
+            { id: 'i-3', text: 'الرد على الرسائل المهمة', done: false }
+          ],
+          color: 'amber',
+          pinned: true,
+          updatedAt: Date.now() - 1000 * 60 * 30
+        },
+        {
+          id: 'seed-2',
+          format: 'color',
+          title: 'فكرة مشروع جديد',
+          content: 'تصميم واجهة عربية بسيطة تركز على سهولة الاستخدام بيد واحدة مع دعم كامل للوضع الليلي.',
+          items: [],
+          color: 'sky',
+          pinned: false,
+          updatedAt: Date.now() - 1000 * 60 * 120
+        },
+        {
+          id: 'seed-3',
+          format: 'text',
+          title: 'ملاحظة نصية سريعة',
+          content: 'يمكنك تثبيت الملاحظات المهمة في الأعلى، أو التبديل بين العرض الشبكي وعرض القائمة، كما يمكنك تصدير ملفات المشروع كاملة من الإعدادات.',
+          items: [],
+          color: 'amber',
+          pinned: false,
+          updatedAt: Date.now() - 1000 * 60 * 240
+        }
+      ];
+
+      const Storage = {
+        load() {
+          try {
+            const raw = localStorage.getItem(STORAGE_KEY);
+            if (!raw) {
+              const initial = {
+                initialized: true,
+                notes: SEED_NOTES,
+                settings: { ...DEFAULT_SETTINGS }
+              };
+              this.save(initial);
+              return initial;
+            }
+            const parsed = JSON.parse(raw);
+            return {
+              initialized: true,
+              notes: Array.isArray(parsed.notes) ? parsed.notes : [],
+              settings: { ...DEFAULT_SETTINGS, ...(parsed.settings || {}) }
+            };
+          } catch {
+            return {
+              initialized: true,
+              notes: [...SEED_NOTES],
+              settings: { ...DEFAULT_SETTINGS }
+            };
+          }
+        },
+        save(data) {
+          try {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+          } catch {
+            /* Graceful fallback in restricted environments */
+          }
+        }
+      };
+
+      /* =========================================
+         2. Helpers & Arabic Search Normalization
+      ========================================= */
+      const uid = () => `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`;
+
+      const isNoteDeleted = (note) => Boolean(note && note.isDeleted === true);
+
+      const normalizeArabic = (str = '') =>
+        str
+          .toLowerCase()
+          .replace(/[أإآ]/g, 'ا')
+          .replace(/ى/g, 'ي')
+          .replace(/ة/g, 'ه')
+          .replace(/[\u064B-\u065F\u0670]/g, '');
+
+      const formatRelativeDate = (ts) => {
+        try {
+          return new Intl.DateTimeFormat('ar-EG', {
+            month: 'short',
+            day: 'numeric',
+            hour: '2-digit',
+            minute: '2-digit'
+          }).format(new Date(ts));
+        } catch {
+          return '';
+        }
+      };
+
+      const FORMAT_LABELS = {
+        text: 'نص',
+        checklist: 'قائمة',
+        color: 'ملونة'
+      };
+
+      /* =========================================
+         3. App State
+      ========================================= */
+      const persisted = Storage.load();
+      const state = {
+        notes: persisted.notes,
+        settings: persisted.settings,
+        searchQuery: '',
+        activeFilter: 'all',
+        editor: {
+          id: null,
+          format: 'text',
+          pinned: false,
+          color: 'amber',
+          items: []
+        },
+        lastDeletedId: null,
+        pendingImport: null,
+        toastTimer: null
+      };
+
+      const persistState = () => {
+        Storage.save({
+          initialized: true,
+          notes: state.notes,
+          settings: state.settings
+        });
+      };
+
+      /* =========================================
+         4. DOM References
+      ========================================= */
+      const els = {
+        notesCountLabel: document.getElementById('notesCountLabel'),
+        layoutToggleBtn: document.getElementById('layoutToggleBtn'),
+        themeSettingsBtn: document.getElementById('themeSettingsBtn'),
+        searchInput: document.getElementById('searchInput'),
+        clearSearchBtn: document.getElementById('clearSearchBtn'),
+        filterChips: document.querySelectorAll('.filter-chip'),
+        trashFilterChip: document.getElementById('trashFilterChip'),
+        pinnedSection: document.getElementById('pinnedSection'),
+        pinnedGrid: document.getElementById('pinnedGrid'),
+        othersSection: document.getElementById('othersSection'),
+        othersHeading: document.getElementById('othersHeading'),
+        othersGrid: document.getElementById('othersGrid'),
+        emptyState: document.getElementById('emptyState'),
+        emptyTitle: document.getElementById('emptyTitle'),
+        emptyDesc: document.getElementById('emptyDesc'),
+        addNoteBtn: document.getElementById('addNoteBtn'),
+
+        // Note Modal
+        noteModal: document.getElementById('noteModal'),
+        noteModalTitle: document.getElementById('noteModalTitle'),
+        modalPinBtn: document.getElementById('modalPinBtn'),
+        modalDeleteBtn: document.getElementById('modalDeleteBtn'),
+        closeNoteModalBtn: document.getElementById('closeNoteModalBtn'),
+        formatTabs: document.querySelectorAll('.format-tab'),
+        noteTitleInput: document.getElementById('noteTitleInput'),
+        textEditorWrap: document.getElementById('textEditorWrap'),
+        noteContentInput: document.getElementById('noteContentInput'),
+        checklistEditorWrap: document.getElementById('checklistEditorWrap'),
+        checklistItemsContainer: document.getElementById('checklistItemsContainer'),
+        addChecklistItemBtn: document.getElementById('addChecklistItemBtn'),
+        colorPickerWrap: document.getElementById('colorPickerWrap'),
+        colorSwatches: document.querySelectorAll('.color-swatch'),
+        cancelNoteBtn: document.getElementById('cancelNoteBtn'),
+        saveNoteBtn: document.getElementById('saveNoteBtn'),
+
+        // Settings Modal
+        settingsModal: document.getElementById('settingsModal'),
+        closeSettingsModalBtn: document.getElementById('closeSettingsModalBtn'),
+        themeModeBtns: document.querySelectorAll('.theme-mode-btn'),
+        paletteBtns: document.querySelectorAll('.palette-btn'),
+        exportZipBtn: document.getElementById('exportZipBtn'),
+        exportJsonBtn: document.getElementById('exportJsonBtn'),
+        importJsonBtn: document.getElementById('importJsonBtn'),
+        importJsonInput: document.getElementById('importJsonInput'),
+        importChoiceBox: document.getElementById('importChoiceBox'),
+        importChoiceText: document.getElementById('importChoiceText'),
+        importMergeBtn: document.getElementById('importMergeBtn'),
+        importReplaceBtn: document.getElementById('importReplaceBtn'),
+        importCancelBtn: document.getElementById('importCancelBtn'),
+        backupStatus: document.getElementById('backupStatus'),
+
+        // Toast
+        toast: document.getElementById('toast'),
+        toastMessage: document.getElementById('toastMessage'),
+        toastActionBtn: document.getElementById('toastActionBtn')
+      };
+
+      /* =========================================
+         5. Theme & Layout Controllers
+      ========================================= */
+      const applyThemeAndLayout = () => {
+        const { theme, palette, layout } = state.settings;
+        document.documentElement.setAttribute('data-theme', theme);
+        document.documentElement.setAttribute('data-palette', palette);
+
+        [els.pinnedGrid, els.othersGrid].forEach((grid) => {
+          grid.classList.toggle('view-grid', layout === 'grid');
+          grid.classList.toggle('view-list', layout === 'list');
+        });
+
+        els.layoutToggleBtn.innerHTML = layout === 'grid'
+          ? `<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>`
+          : `<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" x2="7" height="7"/></svg>`;
+        els.layoutToggleBtn.title = layout === 'grid' ? 'التبديل إلى عرض القائمة' : 'التبديل إلى العرض الشبكي';
+
+        els.themeModeBtns.forEach((btn) => btn.classList.toggle('active', btn.dataset.mode === theme));
+        els.paletteBtns.forEach((btn) => btn.classList.toggle('active', btn.dataset.palette === palette));
+      };
+
+      /* =========================================
+         6. Notes Rendering
+      ========================================= */
+      const createSvgIcon = (pathMarkup, size = 16) => {
+        const span = document.createElement('span');
+        span.style.display = 'inline-flex';
+        span.innerHTML = `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">${pathMarkup}</svg>`;
+        return span.firstElementChild;
+      };
+
+      const buildNoteCard = (note, inTrash = false) => {
+        const card = document.createElement('article');
+        card.className = `note-card${inTrash ? ' trashed-card' : ''}`;
+        card.dataset.id = note.id;
+        if (note.format === 'color') {
+          card.dataset.color = note.color || 'amber';
+        }
+
+        // Header
+        const header = document.createElement('div');
+        header.className = 'note-card-header';
+
+        const titleEl = document.createElement('h3');
+        titleEl.className = 'note-title';
+        titleEl.textContent = (note.title || '').trim() || 'بدون عنوان';
+        header.appendChild(titleEl);
+
+        if (!inTrash) {
+          const pinBtn = document.createElement('button');
+          pinBtn.type = 'button';
+          pinBtn.className = `note-pin-btn${note.pinned ? ' pinned' : ''}`;
+          pinBtn.title = note.pinned ? 'إلغاء التثبيت' : 'تثبيت الملاحظة';
+          pinBtn.setAttribute('aria-label', pinBtn.title);
+          pinBtn.innerHTML = `<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M16 12V4h1V2H7v2h1v8l-2 2v2h5v6l1 1 1-1v-6h5v-2l-2-2z"/></svg>`;
+          pinBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            togglePinNote(note.id);
+          });
+          header.appendChild(pinBtn);
+        }
+
+        card.appendChild(header);
+
+        // Content based on format
+        if (note.format === 'checklist') {
+          const list = document.createElement('ul');
+          list.className = 'card-checklist';
+          const items = Array.isArray(note.items) ? note.items : [];
+          const visibleItems = items.slice(0, 5);
+
+          visibleItems.forEach((item) => {
+            const li = document.createElement('li');
+            li.className = `card-check-item${item.done ? ' done' : ''}`;
+
+            const box = document.createElement('button');
+            box.type = 'button';
+            box.className = 'card-check-box';
+            box.disabled = inTrash;
+            box.setAttribute('aria-label', item.done ? 'إلغاء الإنجاز' : 'تحديد كمكتمل');
+            if (item.done) {
+              box.appendChild(createSvgIcon('<polyline points="20 6 9 17 4 12"/>', 12));
+            }
+            if (!inTrash) {
+              box.addEventListener('click', (e) => {
+                e.stopPropagation();
+                toggleCardChecklistItem(note.id, item.id);
+              });
+            }
+
+            const textSpan = document.createElement('span');
+            textSpan.className = 'card-check-text';
+            textSpan.textContent = item.text;
+
+            li.append(box, textSpan);
+            list.appendChild(li);
+          });
+
+          card.appendChild(list);
+
+          if (items.length > 5) {
+            const more = document.createElement('div');
+            more.className = 'card-more-items';
+            more.textContent = `+ ${items.length - 5} عناصر أخرى`;
+            card.appendChild(more);
+          }
+        } else if (note.content && note.content.trim()) {
+          const body = document.createElement('p');
+          body.className = 'note-body-preview';
+          body.textContent = note.content;
+          card.appendChild(body);
+        }
+
+        // Footer
+        const footer = document.createElement('div');
+        footer.className = 'note-card-footer';
+
+        const meta = document.createElement('div');
+        meta.className = 'note-meta-badges';
+
+        const badge = document.createElement('span');
+        badge.className = 'format-badge';
+        if (note.format === 'checklist') {
+          const items = note.items || [];
+          const doneCount = items.filter((i) => i.done).length;
+          badge.textContent = `قائمة ${doneCount}/${items.length}`;
+        } else {
+          badge.textContent = FORMAT_LABELS[note.format] || 'نص';
+        }
+
+        const dateEl = document.createElement('span');
+        dateEl.className = 'note-date';
+        dateEl.textContent = inTrash
+          ? `حُذفت ${formatRelativeDate(note.deletedAt || note.updatedAt)}`
+          : formatRelativeDate(note.updatedAt);
+
+        meta.append(badge, dateEl);
+        footer.appendChild(meta);
+
+        if (!inTrash) {
+          const delBtn = document.createElement('button');
+          delBtn.type = 'button';
+          delBtn.className = 'card-delete-btn';
+          delBtn.title = 'نقل إلى سلة المحذوفات';
+          delBtn.setAttribute('aria-label', 'نقل إلى سلة المحذوفات');
+          delBtn.appendChild(createSvgIcon('<polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/>', 15));
+          delBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            deleteNote(note.id);
+          });
+          footer.appendChild(delBtn);
+          card.addEventListener('click', () => openNoteModal(note.id));
+        }
+
+        card.appendChild(footer);
+
+        // Trash action buttons
+        if (inTrash) {
+          const trashActions = document.createElement('div');
+          trashActions.className = 'trash-actions';
+
+          const restoreBtn = document.createElement('button');
+          restoreBtn.type = 'button';
+          restoreBtn.className = 'trash-btn trash-btn-restore';
+          restoreBtn.textContent = 'استعادة';
+          restoreBtn.addEventListener('click', () => restoreNote(note.id));
+
+          const permDeleteBtn = document.createElement('button');
+          permDeleteBtn.type = 'button';
+          permDeleteBtn.className = 'trash-btn trash-btn-delete';
+          permDeleteBtn.textContent = 'حذف نهائي';
+          permDeleteBtn.addEventListener('click', () => permanentDeleteNote(note.id));
+
+          trashActions.append(restoreBtn, permDeleteBtn);
+          card.appendChild(trashActions);
+        }
+
+        return card;
+      };
+
+      const renderNotes = () => {
+        const query = normalizeArabic(state.searchQuery.trim());
+        const filter = state.activeFilter;
+        const isTrashView = filter === 'trash';
+
+        const activeNotes = state.notes.filter((n) => !isNoteDeleted(n));
+        const trashedNotes = state.notes.filter((n) => isNoteDeleted(n));
+
+        // Update counts
+        const activeCount = activeNotes.length;
+        els.notesCountLabel.textContent = activeCount === 1 ? 'ملاحظة واحدة' : activeCount === 2 ? 'ملاحظتان' : `${activeCount} ملاحظات`;
+        els.trashFilterChip.textContent = trashedNotes.length > 0
+          ? `سلة المحذوفات (${trashedNotes.length})`
+          : 'سلة المحذوفات';
+
+        const sourcePool = isTrashView ? trashedNotes : activeNotes;
+
+        const filtered = sourcePool
+          .filter((note) => {
+            if (!isTrashView && filter !== 'all' && note.format !== filter) return false;
+            if (!query) return true;
+            const haystacks = [
+              note.title || '',
+              note.content || '',
+              ...(note.items || []).map((i) => i.text || '')
+            ];
+            return haystacks.some((text) => normalizeArabic(text).includes(query));
+          })
+          .sort((a, b) => isTrashView
+            ? (b.deletedAt || b.updatedAt) - (a.deletedAt || a.updatedAt)
+            : b.updatedAt - a.updatedAt
+          );
+
+        els.pinnedGrid.innerHTML = '';
+        els.othersGrid.innerHTML = '';
+
+        if (isTrashView) {
+          els.pinnedSection.hidden = true;
+          els.othersSection.hidden = filtered.length === 0;
+          els.othersHeading.hidden = false;
+          els.othersHeading.textContent = 'سلة المحذوفات';
+          filtered.forEach((n) => els.othersGrid.appendChild(buildNoteCard(n, true)));
+        } else {
+          const pinned = filtered.filter((n) => n.pinned);
+          const others = filtered.filter((n) => !n.pinned);
+
+          pinned.forEach((n) => els.pinnedGrid.appendChild(buildNoteCard(n, false)));
+          others.forEach((n) => els.othersGrid.appendChild(buildNoteCard(n, false)));
+
+          els.pinnedSection.hidden = pinned.length === 0;
+          els.othersSection.hidden = others.length === 0;
+          els.othersHeading.hidden = pinned.length === 0;
+          els.othersHeading.textContent = 'ملاحظات أخرى';
+        }
+
+        // Empty state
+        const isEmpty = filtered.length === 0;
+        els.emptyState.hidden = !isEmpty;
+        if (isEmpty) {
+          if (isTrashView && trashedNotes.length === 0) {
+            els.emptyTitle.textContent = 'سلة المحذوفات فارغة';
+            els.emptyDesc.textContent = 'الملاحظات التي تحذفها ستظهر هنا ويمكنك استعادتها أو حذفها نهائياً.';
+          } else if (!isTrashView && activeNotes.length === 0) {
+            els.emptyTitle.textContent = 'لا توجد ملاحظات بعد';
+            els.emptyDesc.textContent = 'اضغط على زر «ملاحظة جديدة» بالأسفل لبدء تدوين أفكارك ومهامك.';
+          } else {
+            els.emptyTitle.textContent = 'لا توجد نتائج مطابقة';
+            els.emptyDesc.textContent = 'جرّب تغيير كلمات البحث أو إزالة الفلتر المحدد.';
+          }
+        }
+      };
+
+      /* =========================================
+         7. Note Actions (CRUD, Pin, Trash)
+      ========================================= */
+      const togglePinNote = (id) => {
+        const note = state.notes.find((n) => n.id === id && !isNoteDeleted(n));
+        if (!note) return;
+        note.pinned = !note.pinned;
+        note.updatedAt = Date.now();
+        persistState();
+        renderNotes();
+      };
+
+      const toggleCardChecklistItem = (noteId, itemId) => {
+        const note = state.notes.find((n) => n.id === noteId && !isNoteDeleted(n));
+        if (!note || !Array.isArray(note.items)) return;
+        const item = note.items.find((i) => i.id === itemId);
+        if (!item) return;
+        item.done = !item.done;
+        note.updatedAt = Date.now();
+        persistState();
+        renderNotes();
+      };
+
+      const deleteNote = (id) => {
+        const note = state.notes.find((n) => n.id === id);
+        if (!note || isNoteDeleted(note)) return;
+        note.isDeleted = true;
+        note.deletedAt = Date.now();
+        state.lastDeletedId = note.id;
+        persistState();
+        renderNotes();
+        showToast('تم نقل الملاحظة إلى سلة المحذوفات', true);
+      };
+
+      const restoreNote = (id) => {
+        const note = state.notes.find((n) => n.id === id);
+        if (!note) return;
+        note.isDeleted = false;
+        delete note.deletedAt;
+        persistState();
+        renderNotes();
+        showToast('تمت استعادة الملاحظة');
+      };
+
+      const permanentDeleteNote = (id) => {
+        const idx = state.notes.findIndex((n) => n.id === id);
+        if (idx === -1) return;
+        const confirmed = window.confirm('هل أنت متأكد من الحذف النهائي لهذه الملاحظة؟ لا يمكن التراجع عن هذا الإجراء.');
+        if (!confirmed) return;
+        state.notes.splice(idx, 1);
+        if (state.lastDeletedId === id) state.lastDeletedId = null;
+        persistState();
+        renderNotes();
+        showToast('تم حذف الملاحظة نهائياً');
+      };
+
+      const undoDelete = () => {
+        if (!state.lastDeletedId) return;
+        const note = state.notes.find((n) => n.id === state.lastDeletedId);
+        state.lastDeletedId = null;
+        if (!note) {
+          hideToast();
+          return;
+        }
+        note.isDeleted = false;
+        delete note.deletedAt;
+        persistState();
+        renderNotes();
+        hideToast();
+      };
+
+      /* =========================================
+         8. Toast Controller
+      ========================================= */
+      const showToast = (message, withUndo = false) => {
+        clearTimeout(state.toastTimer);
+        els.toastMessage.textContent = message;
+        els.toastActionBtn.hidden = !withUndo;
+        els.toast.classList.add('show');
+        state.toastTimer = setTimeout(hideToast, 4200);
+      };
+
+      const hideToast = () => {
+        clearTimeout(state.toastTimer);
+        els.toast.classList.remove('show');
+      };
+
+      /* =========================================
+         9. Note Editor Modal Controller
+      ========================================= */
+      const renderChecklistEditor = (focusIndex = -1) => {
+        els.checklistItemsContainer.innerHTML = '';
+        state.editor.items.forEach((item, index) => {
+          const row = document.createElement('div');
+          row.className = 'checklist-editor-row';
+
+          const toggle = document.createElement('button');
+          toggle.type = 'button';
+          toggle.className = `check-toggle-btn${item.done ? ' done' : ''}`;
+          toggle.setAttribute('aria-label', 'تبديل الحالة');
+          if (item.done) {
+            toggle.appendChild(createSvgIcon('<polyline points="20 6 9 17 4 12"/>', 14));
+          }
+          toggle.addEventListener('click', () => {
+            item.done = !item.done;
+            renderChecklistEditor();
+          });
+
+          const input = document.createElement('input');
+          input.type = 'text';
+          input.className = `checklist-item-input${item.done ? ' done' : ''}`;
+          input.placeholder = 'أضف مهمة...';
+          input.value = item.text;
+          input.addEventListener('input', (e) => {
+            item.text = e.target.value;
+          });
+          input.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') {
+              e.preventDefault();
+              state.editor.items.splice(index + 1, 0, { id: uid(), text: '', done: false });
+              renderChecklistEditor(index + 1);
+            } else if (e.key === 'Backspace' && !input.value && state.editor.items.length > 1) {
+              e.preventDefault();
+              state.editor.items.splice(index, 1);
+              renderChecklistEditor(Math.max(0, index - 1));
+            }
+          });
+
+          const removeBtn = document.createElement('button');
+          removeBtn.type = 'button';
+          removeBtn.className = 'remove-item-btn';
+          removeBtn.setAttribute('aria-label', 'حذف العنصر');
+          removeBtn.appendChild(createSvgIcon('<line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>', 16));
+          removeBtn.addEventListener('click', () => {
+            if (state.editor.items.length === 1) {
+              item.text = '';
+              item.done = false;
+              renderChecklistEditor(0);
+              return;
+            }
+            state.editor.items.splice(index, 1);
+            renderChecklistEditor();
+          });
+
+          row.append(toggle, input, removeBtn);
+          els.checklistItemsContainer.appendChild(row);
+
+          if (index === focusIndex) {
+            requestAnimationFrame(() => input.focus());
+          }
+        });
+      };
+
+      const syncEditorUI = () => {
+        const { format, pinned, color, id } = state.editor;
+        els.noteModalTitle.textContent = id ? 'تعديل الملاحظة' : 'ملاحظة جديدة';
+        els.modalDeleteBtn.hidden = !id;
+        els.modalPinBtn.classList.toggle('active', pinned);
+
+        els.formatTabs.forEach((tab) => {
+          tab.classList.toggle('active', tab.dataset.format === format);
+        });
+
+        const isChecklist = format === 'checklist';
+        els.textEditorWrap.hidden = isChecklist;
+        els.checklistEditorWrap.hidden = !isChecklist;
+        els.colorPickerWrap.hidden = format !== 'color';
+
+        els.colorSwatches.forEach((swatch) => {
+          swatch.classList.toggle('selected', swatch.dataset.color === color);
+        });
+      };
+
+      const switchEditorFormat = (nextFormat) => {
+        const prevFormat = state.editor.format;
+        if (prevFormat === nextFormat) return;
+
+        if (nextFormat === 'checklist' && prevFormat !== 'checklist') {
+          const lines = els.noteContentInput.value
+            .split('\n')
+            .map((l) => l.trim())
+            .filter(Boolean);
+          state.editor.items = lines.length
+            ? lines.map((line) => ({ id: uid(), text: line, done: false }))
+            : [{ id: uid(), text: '', done: false }];
+          renderChecklistEditor();
+        } else if (prevFormat === 'checklist' && nextFormat !== 'checklist') {
+          const joined = state.editor.items
+            .map((i) => i.text.trim())
+            .filter(Boolean)
+            .join('\n');
+          els.noteContentInput.value = joined;
+        }
+
+        state.editor.format = nextFormat;
+        syncEditorUI();
+      };
+
+      const openNoteModal = (noteId = null) => {
+        if (noteId) {
+          const note = state.notes.find((n) => n.id === noteId && !isNoteDeleted(n));
+          if (!note) return;
+          state.editor = {
+            id: note.id,
+            format: note.format,
+            pinned: Boolean(note.pinned),
+            color: note.color || 'amber',
+            items: (note.items || []).map((i) => ({ ...i }))
+          };
+          els.noteTitleInput.value = note.title || '';
+          els.noteContentInput.value = note.content || '';
+          if (state.editor.format === 'checklist' && state.editor.items.length === 0) {
+            state.editor.items = [{ id: uid(), text: '', done: false }];
+          }
+        } else {
+          const defaultFormat = ['text', 'checklist', 'color'].includes(state.activeFilter)
+            ? state.activeFilter
+            : 'text';
+          state.editor = {
+            id: null,
+            format: defaultFormat,
+            pinned: false,
+            color: 'amber',
+            items: [{ id: uid(), text: '', done: false }]
+          };
+          els.noteTitleInput.value = '';
+          els.noteContentInput.value = '';
+        }
+
+        if (state.editor.format === 'checklist') {
+          renderChecklistEditor();
+        }
+        syncEditorUI();
+        els.noteModal.classList.add('open');
+        els.noteModal.setAttribute('aria-hidden', 'false');
+        requestAnimationFrame(() => els.noteTitleInput.focus());
+      };
+
+      const closeNoteModal = () => {
+        els.noteModal.classList.remove('open');
+        els.noteModal.setAttribute('aria-hidden', 'true');
+      };
+
+      const saveEditorNote = () => {
+        const title = els.noteTitleInput.value.trim();
+        const format = state.editor.format;
+        const content = els.noteContentInput.value.trim();
+        const cleanItems = state.editor.items
+          .map((i) => ({ id: i.id || uid(), text: i.text.trim(), done: Boolean(i.done) }))
+          .filter((i) => i.text.length > 0);
+
+        const isEmpty = format === 'checklist'
+          ? !title && cleanItems.length === 0
+          : !title && !content;
+
+        if (isEmpty) {
+          if (state.editor.id) {
+            deleteNote(state.editor.id);
+          }
+          closeNoteModal();
+          return;
+        }
+
+        const payload = {
+          id: state.editor.id || uid(),
+          format,
+          title,
+          content: format === 'checklist' ? '' : els.noteContentInput.value,
+          items: format === 'checklist' ? cleanItems : [],
+          color: state.editor.color || 'amber',
+          pinned: state.editor.pinned,
+          isDeleted: false,
+          updatedAt: Date.now()
+        };
+
+        if (state.editor.id) {
+          const idx = state.notes.findIndex((n) => n.id === state.editor.id);
+          if (idx !== -1) state.notes[idx] = payload;
+        } else {
+          state.notes.unshift(payload);
+          if (state.activeFilter === 'trash') {
+            state.activeFilter = 'all';
+            els.filterChips.forEach((c) => c.classList.toggle('active', c.dataset.filter === 'all'));
+          }
+        }
+
+        persistState();
+        renderNotes();
+        closeNoteModal();
+      };
+
+      /* =========================================
+         10. Project ZIP & Backup / Restore Module
+      ========================================= */
+      const showBackupStatus = (message, type = 'success') => {
+        els.backupStatus.textContent = message;
+        els.backupStatus.className = `backup-status ${type}`;
+        els.backupStatus.hidden = false;
+        showToast(message);
+      };
+
+      const hideBackupFeedback = () => {
+        els.importChoiceBox.hidden = true;
+        els.backupStatus.hidden = true;
+        state.pendingImport = null;
+      };
+
+      const crcTable = (() => {
+        const table = new Uint32Array(256);
+        for (let n = 0; n < 256; n++) {
+          let c = n;
+          for (let k = 0; k < 8; k++) {
+            c = (c & 1) ? (0xedb88320 ^ (c >>> 1)) : (c >>> 1);
+          }
+          table[n] = c >>> 0;
+        }
+        return table;
+      })();
+
+      const crc32 = (bytes) => {
+        let crc = 0xffffffff;
+        for (let i = 0; i < bytes.length; i++) {
+          crc = crcTable[(crc ^ bytes[i]) & 0xff] ^ (crc >>> 8);
+        }
+        return (crc ^ 0xffffffff) >>> 0;
+      };
+
+      const buildUncompressedZip = (files) => {
+        const encoder = new TextEncoder();
+        const localParts = [];
+        const centralParts = [];
+        let offset = 0;
+
+        files.forEach(({ name, content }) => {
+          const nameBytes = encoder.encode(name);
+          const dataBytes = encoder.encode(content);
+          const crc = crc32(dataBytes);
+          const size = dataBytes.length;
+
+          const localHeader = new ArrayBuffer(30 + nameBytes.length);
+          const lv = new DataView(localHeader);
+          lv.setUint32(0, 0x04034b50, true);
+          lv.setUint16(4, 20, true);
+          lv.setUint16(6, 0x0800, true);
+          lv.setUint16(8, 0, true);
+          lv.setUint16(10, 0, true);
+          lv.setUint16(12, 0, true);
+          lv.setUint32(14, crc, true);
+          lv.setUint32(18, size, true);
+          lv.setUint32(22, size, true);
+          lv.setUint16(26, nameBytes.length, true);
+          lv.setUint16(28, 0, true);
+          new Uint8Array(localHeader, 30).set(nameBytes);
+
+          localParts.push(new Uint8Array(localHeader), dataBytes);
+
+          const cdHeader = new ArrayBuffer(46 + nameBytes.length);
+          const cv = new DataView(cdHeader);
+          cv.setUint32(0, 0x02014b50, true);
+          cv.setUint16(4, 20, true);
+          cv.setUint16(6, 20, true);
+          cv.setUint16(8, 0x0800, true);
+          cv.setUint16(10, 0, true);
+          cv.setUint16(12, 0, true);
+          cv.setUint16(14, 0, true);
+          cv.setUint32(16, crc, true);
+          cv.setUint32(20, size, true);
+          cv.setUint32(24, size, true);
+          cv.setUint16(28, nameBytes.length, true);
+          cv.setUint16(30, 0, true);
+          cv.setUint16(32, 0, true);
+          cv.setUint16(34, 0, true);
+          cv.setUint16(36, 0, true);
+          cv.setUint32(38, 0, true);
+          cv.setUint32(42, offset, true);
+          new Uint8Array(cdHeader, 46).set(nameBytes);
+
+          centralParts.push(new Uint8Array(cdHeader));
+          offset += 30 + nameBytes.length + size;
+        });
+
+        const cdSize = centralParts.reduce((acc, part) => acc + part.length, 0);
+        const eocd = new ArrayBuffer(22);
+        const ev = new DataView(eocd);
+        ev.setUint32(0, 0x06054b50, true);
+        ev.setUint16(4, 0, true);
+        ev.setUint16(6, 0, true);
+        ev.setUint16(8, files.length, true);
+        ev.setUint16(10, files.length, true);
+        ev.setUint32(12, cdSize, true);
+        ev.setUint32(16, offset, true);
+        ev.setUint16(20, 0, true);
+
+        return new Blob([...localParts, ...centralParts, new Uint8Array(eocd)], { type: 'application/zip' });
+      };
+
+      const triggerDownload = (blob, filename) => {
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+      };
+
+      const exportProjectZip = () => {
+        const stylesText = (document.getElementById('app-styles')?.textContent || '').trim() + '\n';
+        const scriptText = (document.getElementById('app-script')?.textContent || '').trim() + '\n';
+
+        const docClone = document.documentElement.cloneNode(true);
+        docClone.querySelector('#pinnedGrid').innerHTML = '';
+        docClone.querySelector('#othersGrid').innerHTML = '';
+        docClone.querySelector('#pinnedSection').hidden = true;
+        docClone.querySelector('#othersSection').hidden = true;
+        docClone.querySelector('#emptyState').hidden = true;
+        docClone.querySelector('#searchInput').setAttribute('value', '');
+        docClone.querySelector('#noteModal').classList.remove('open');
+        docClone.querySelector('#settingsModal').classList.remove('open');
+        docClone.querySelector('#importChoiceBox').hidden = true;
+        docClone.querySelector('#backupStatus').hidden = true;
+        docClone.querySelector('#toast').classList.remove('show');
+
+        const styleNode = docClone.querySelector('#app-styles');
+        if (styleNode) {
+          const link = document.createElement('link');
+          link.rel = 'stylesheet';
+          link.href = 'styles.css';
+          styleNode.replaceWith(link);
+        }
+
+        const scriptNode = docClone.querySelector('#app-script');
+        if (scriptNode) {
+          const script = document.createElement('script');
+          script.src = 'app.js';
+          script.defer = true;
+          scriptNode.replaceWith(script);
+        }
+
+        const cleanHtml = '<!DOCTYPE html>\n' + docClone.outerHTML + '\n';
+        const zipBlob = buildUncompressedZip([
+          { name: 'index.html', content: cleanHtml },
+          { name: 'styles.css', content: stylesText },
+          { name: 'app.js', content: scriptText }
+        ]);
+        triggerDownload(zipBlob, 'arabic-notes-project.zip');
+        showBackupStatus('تم تصدير ملفات المشروع بنجاح', 'success');
+      };
+
+      const exportNotesJson = () => {
+        try {
+          const now = new Date();
+          const dateStr = [
+            now.getFullYear(),
+            String(now.getMonth() + 1).padStart(2, '0'),
+            String(now.getDate()).padStart(2, '0')
+          ].join('-');
+          const payload = JSON.stringify({
+            exportedAt: now.toISOString(),
+            notes: state.notes,
+            settings: state.settings
+          }, null, 2);
+          triggerDownload(new Blob([payload], { type: 'application/json' }), `notes-backup-${dateStr}.json`);
+          showBackupStatus(`تم تصدير النسخة الاحتياطية (${state.notes.length} ملاحظة) بنجاح`, 'success');
+        } catch {
+          showBackupStatus('تعذّر تصدير النسخة الاحتياطية', 'error');
+        }
+      };
+
+      const sanitizeImportedNote = (raw) => {
+        if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
+        if (raw.id === undefined || raw.id === null || String(raw.id).trim() === '') return null;
+        const format = ['text', 'checklist', 'color'].includes(raw.format) ? raw.format : 'text';
+        const deleted = Boolean(raw.isDeleted);
+        const sanitized = {
+          id: String(raw.id),
+          format,
+          title: typeof raw.title === 'string' ? raw.title : '',
+          content: typeof raw.content === 'string' ? raw.content : '',
+          items: Array.isArray(raw.items)
+            ? raw.items
+                .filter((i) => i && typeof i === 'object')
+                .map((i) => ({
+                  id: i.id ? String(i.id) : uid(),
+                  text: typeof i.text === 'string' ? i.text : '',
+                  done: Boolean(i.done)
+                }))
+            : [],
+          color: typeof raw.color === 'string' ? raw.color : 'amber',
+          pinned: Boolean(raw.pinned),
+          isDeleted: deleted,
+          updatedAt: Number(raw.updatedAt) || Date.now()
+        };
+        if (deleted) {
+          sanitized.deletedAt = Number(raw.deletedAt) || sanitized.updatedAt;
+        }
+        return sanitized;
+      };
+
+      const applyImportedData = (mode) => {
+        if (!state.pendingImport) return;
+        const { notes: incomingNotes, settings: incomingSettings } = state.pendingImport;
+
+        // Deduplicate within imported file itself
+        const seenIncoming = new Set();
+        const uniqueIncoming = incomingNotes.filter((note) => {
+          if (seenIncoming.has(note.id)) return false;
+          seenIncoming.add(note.id);
+          return true;
+        });
+
+        if (mode === 'replace') {
+          state.notes = uniqueIncoming;
+          if (incomingSettings && typeof incomingSettings === 'object') {
+            state.settings = { ...DEFAULT_SETTINGS, ...incomingSettings };
+          }
+          persistState();
+          applyThemeAndLayout();
+          renderNotes();
+          els.importChoiceBox.hidden = true;
+          state.pendingImport = null;
+          showBackupStatus(`تم استبدال البيانات واستيراد ${uniqueIncoming.length} ملاحظة بنجاح`, 'success');
+        } else {
+          const existingIds = new Set(state.notes.map((n) => String(n.id)));
+          const newNotes = uniqueIncoming.filter((n) => !existingIds.has(n.id));
+          const skippedCount = uniqueIncoming.length - newNotes.length;
+          state.notes = [...newNotes, ...state.notes];
+          persistState();
+          renderNotes();
+          els.importChoiceBox.hidden = true;
+          state.pendingImport = null;
+          const skippedMsg = skippedCount > 0 ? ` (تم تخطي ${skippedCount} مكررة)` : '';
+          showBackupStatus(`تم دمج ${newNotes.length} ملاحظة جديدة بنجاح${skippedMsg}`, 'success');
+        }
+      };
+
+      const importNotesJson = (file) => {
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onerror = () => {
+          showBackupStatus('تعذّر قراءة الملف المحدد', 'error');
+        };
+        reader.onload = () => {
+          try {
+            const parsed = JSON.parse(String(reader.result));
+            const rawList = Array.isArray(parsed) ? parsed : parsed?.notes;
+            if (!Array.isArray(rawList)) {
+              throw new Error('Invalid notes array');
+            }
+
+            const sanitizedNotes = rawList.map(sanitizeImportedNote);
+            if (sanitizedNotes.some((n) => n === null)) {
+              throw new Error('Invalid note item');
+            }
+
+            state.pendingImport = {
+              notes: sanitizedNotes,
+              settings: !Array.isArray(parsed) ? parsed?.settings : null
+            };
+
+            if (state.notes.length === 0) {
+              applyImportedData('replace');
+            } else {
+              els.backupStatus.hidden = true;
+              els.importChoiceText.textContent = `تم التحقق من الملف (${sanitizedNotes.length} ملاحظة). هل تريد دمجها أم استبدال الحالية؟`;
+              els.importChoiceBox.hidden = false;
+            }
+          } catch {
+            els.importChoiceBox.hidden = true;
+            state.pendingImport = null;
+            showBackupStatus('ملف النسخة الاحتياطية غير صالح أو لا يحتوي على ملاحظات صالحة', 'error');
+          }
+        };
+        reader.readAsText(file);
+      };
+
+      /* =========================================
+         11. Event Listeners
+      ========================================= */
+      const openSettingsModal = () => {
+        hideBackupFeedback();
+        els.settingsModal.classList.add('open');
+        els.settingsModal.setAttribute('aria-hidden', 'false');
+      };
+
+      const closeSettingsModal = () => {
+        hideBackupFeedback();
+        els.settingsModal.classList.remove('open');
+        els.settingsModal.setAttribute('aria-hidden', 'true');
+      };
+
+      els.layoutToggleBtn.addEventListener('click', () => {
+        state.settings.layout = state.settings.layout === 'grid' ? 'list' : 'grid';
+        persistState();
+        applyThemeAndLayout();
+      });
+
+      els.themeSettingsBtn.addEventListener('click', openSettingsModal);
+      els.closeSettingsModalBtn.addEventListener('click', closeSettingsModal);
+      els.settingsModal.addEventListener('click', (e) => {
+        if (e.target === els.settingsModal) closeSettingsModal();
+      });
+
+      els.themeModeBtns.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.settings.theme = btn.dataset.mode;
+          persistState();
+          applyThemeAndLayout();
+        });
+      });
+
+      els.paletteBtns.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.settings.palette = btn.dataset.palette;
+          persistState();
+          applyThemeAndLayout();
+        });
+      });
+
+      els.searchInput.addEventListener('input', (e) => {
+        state.searchQuery = e.target.value;
+        els.clearSearchBtn.hidden = !state.searchQuery;
+        renderNotes();
+      });
+
+      els.clearSearchBtn.addEventListener('click', () => {
+        state.searchQuery = '';
+        els.searchInput.value = '';
+        els.clearSearchBtn.hidden = true;
+        els.searchInput.focus();
+        renderNotes();
+      });
+
+      els.filterChips.forEach((chip) => {
+        chip.addEventListener('click', () => {
+          state.activeFilter = chip.dataset.filter;
+          els.filterChips.forEach((c) => c.classList.toggle('active', c === chip));
+          renderNotes();
+        });
+      });
+
+      // Editor events
+      els.addNoteBtn.addEventListener('click', () => openNoteModal(null));
+      els.closeNoteModalBtn.addEventListener('click', closeNoteModal);
+      els.cancelNoteBtn.addEventListener('click', closeNoteModal);
+      els.saveNoteBtn.addEventListener('click', saveEditorNote);
+      els.noteModal.addEventListener('click', (e) => {
+        if (e.target === els.noteModal) closeNoteModal();
+      });
+
+      els.modalPinBtn.addEventListener('click', () => {
+        state.editor.pinned = !state.editor.pinned;
+        syncEditorUI();
+      });
+
+      els.modalDeleteBtn.addEventListener('click', () => {
+        if (!state.editor.id) return;
+        const targetId = state.editor.id;
+        closeNoteModal();
+        deleteNote(targetId);
+      });
+
+      els.formatTabs.forEach((tab) => {
+        tab.addEventListener('click', () => switchEditorFormat(tab.dataset.format));
+      });
+
+      els.addChecklistItemBtn.addEventListener('click', () => {
+        const nextIdx = state.editor.items.length;
+        state.editor.items.push({ id: uid(), text: '', done: false });
+        renderChecklistEditor(nextIdx);
+      });
+
+      els.colorSwatches.forEach((swatch) => {
+        swatch.addEventListener('click', () => {
+          state.editor.color = swatch.dataset.color;
+          syncEditorUI();
+        });
+      });
+
+      els.toastActionBtn.addEventListener('click', undoDelete);
+
+      // Export / Import
+      els.exportZipBtn.addEventListener('click', exportProjectZip);
+      els.exportJsonBtn.addEventListener('click', exportNotesJson);
+      els.importJsonBtn.addEventListener('click', () => els.importJsonInput.click());
+      els.importJsonInput.addEventListener('change', (e) => {
+        importNotesJson(e.target.files?.[0]);
+        e.target.value = '';
+      });
+      els.importMergeBtn.addEventListener('click', () => applyImportedData('merge'));
+      els.importReplaceBtn.addEventListener('click', () => applyImportedData('replace'));
+      els.importCancelBtn.addEventListener('click', hideBackupFeedback);
+
+      // Keyboard Escape support
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') {
+          if (els.noteModal.classList.contains('open')) closeNoteModal();
+          if (els.settingsModal.classList.contains('open')) closeSettingsModal();
+        }
+      });
+
+      /* =========================================
+         12. Initialize App
+      ========================================= */
+      applyThemeAndLayout();
+      renderNotes();
+    })();

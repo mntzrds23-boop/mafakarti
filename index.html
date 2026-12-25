@@ -1,1042 +1,13 @@
 <!DOCTYPE html>
-<html lang="ar" dir="rtl" data-theme="light" data-palette="indigo">
-<head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+<html lang="ar" dir="rtl" data-theme="light" data-palette="indigo"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <title>مفكرتي — تطبيق الملاحظات</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-
-  <style id="app-styles">
-    /* =========================================
-       1. Design Tokens & Themes
-    ========================================= */
-    :root {
-      --font-sans: 'Cairo', system-ui, -apple-system, 'Segoe UI', Tahoma, sans-serif;
-      --radius-sm: 10px;
-      --radius-md: 16px;
-      --radius-lg: 22px;
-      --radius-full: 9999px;
-      --transition: 0.2s cubic-bezier(0.2, 0.8, 0.2, 1);
-
-      /* Default Palette: Indigo */
-      --accent: #4f46e5;
-      --accent-hover: #4338ca;
-      --accent-soft: rgba(79, 70, 229, 0.12);
-      --accent-text: #ffffff;
-    }
-
-    [data-palette="indigo"] {
-      --accent: #4f46e5;
-      --accent-hover: #4338ca;
-      --accent-soft: rgba(79, 70, 229, 0.13);
-    }
-
-    [data-palette="emerald"] {
-      --accent: #059669;
-      --accent-hover: #047857;
-      --accent-soft: rgba(5, 150, 105, 0.13);
-    }
-
-    [data-palette="rose"] {
-      --accent: #e11d48;
-      --accent-hover: #be123c;
-      --accent-soft: rgba(225, 29, 72, 0.13);
-    }
-
-    [data-palette="amber"] {
-      --accent: #d97706;
-      --accent-hover: #b45309;
-      --accent-soft: rgba(217, 119, 6, 0.14);
-    }
-
-    /* Light Mode */
-    [data-theme="light"] {
-      --bg-app: #f4f6fa;
-      --bg-surface: #ffffff;
-      --bg-elevated: #ffffff;
-      --bg-subtle: #eef1f6;
-      --bg-header: rgba(244, 246, 250, 0.88);
-      --text-primary: #111827;
-      --text-secondary: #4b5563;
-      --text-muted: #6b7280;
-      --border-color: #e5e7eb;
-      --shadow-card: 0 2px 8px rgba(15, 23, 42, 0.05);
-      --shadow-fab: 0 8px 24px rgba(15, 23, 42, 0.22);
-      --backdrop: rgba(15, 23, 42, 0.45);
-      --danger: #dc2626;
-      --danger-soft: rgba(220, 38, 38, 0.1);
-
-      /* Color-coded card backgrounds (Light) */
-      --card-amber-bg: #fef3c7;
-      --card-amber-border: #fde68a;
-      --card-emerald-bg: #d1fae5;
-      --card-emerald-border: #a7f3d0;
-      --card-sky-bg: #e0f2fe;
-      --card-sky-border: #bae6fd;
-      --card-rose-bg: #ffe4e6;
-      --card-rose-border: #fecdd3;
-      --card-violet-bg: #ede9fe;
-      --card-violet-border: #ddd6fe;
-      --card-peach-bg: #ffedd5;
-      --card-peach-border: #fed7aa;
-    }
-
-    /* Dark Mode */
-    [data-theme="dark"] {
-      --bg-app: #0f1117;
-      --bg-surface: #181b24;
-      --bg-elevated: #1f2430;
-      --bg-subtle: #252a38;
-      --bg-header: rgba(15, 17, 23, 0.88);
-      --text-primary: #f3f4f6;
-      --text-secondary: #cbd5e1;
-      --text-muted: #94a3b8;
-      --border-color: #2c3344;
-      --shadow-card: 0 4px 12px rgba(0, 0, 0, 0.28);
-      --shadow-fab: 0 8px 24px rgba(0, 0, 0, 0.45);
-      --backdrop: rgba(0, 0, 0, 0.68);
-      --danger: #f87171;
-      --danger-soft: rgba(248, 113, 113, 0.14);
-
-      /* Color-coded card backgrounds (Dark - readable contrast) */
-      --card-amber-bg: #3b2f15;
-      --card-amber-border: #614b1e;
-      --card-emerald-bg: #12362a;
-      --card-emerald-border: #1d5743;
-      --card-sky-bg: #133146;
-      --card-sky-border: #1e4d6e;
-      --card-rose-bg: #3f1924;
-      --card-rose-border: #662739;
-      --card-violet-bg: #2c2046;
-      --card-violet-border: #473373;
-      --card-peach-bg: #3d2415;
-      --card-peach-border: #663b21;
-    }
-
-    /* =========================================
-       2. Reset & Base
-    ========================================= */
-    *, *::before, *::after {
-      box-sizing: border-box;
-      -webkit-tap-highlight-color: transparent;
-    }
-
-    html, body {
-      margin: 0;
-      padding: 0;
-      min-height: 100%;
-      font-family: var(--font-sans);
-      background-color: var(--bg-app);
-      color: var(--text-primary);
-      line-height: 1.55;
-      transition: background-color var(--transition), color var(--transition);
-    }
-
-    button, input, textarea {
-      font-family: inherit;
-      color: inherit;
-    }
-
-    button {
-      cursor: pointer;
-      border: none;
-      background: none;
-      padding: 0;
-    }
-
-    [hidden] {
-      display: none !important;
-    }
-
-    /* =========================================
-       3. App Shell & Sticky Header
-    ========================================= */
-    .app-header {
-      position: sticky;
-      top: 0;
-      z-index: 30;
-      background: var(--bg-header);
-      backdrop-filter: blur(14px);
-      -webkit-backdrop-filter: blur(14px);
-      border-bottom: 1px solid var(--border-color);
-      padding: 12px 16px 10px;
-    }
-
-    .header-inner {
-      max-width: 1040px;
-      margin: 0 auto;
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
-    }
-
-    .top-bar {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-    }
-
-    .brand {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-    }
-
-    .brand-logo {
-      width: 38px;
-      height: 38px;
-      border-radius: 12px;
-      background: var(--accent);
-      color: var(--accent-text);
-      display: grid;
-      place-items: center;
-      box-shadow: 0 4px 12px var(--accent-soft);
-      flex-shrink: 0;
-    }
-
-    .brand-title {
-      margin: 0;
-      font-size: 1.25rem;
-      font-weight: 800;
-      letter-spacing: -0.01em;
-    }
-
-    .brand-count {
-      font-size: 0.78rem;
-      color: var(--text-muted);
-      font-weight: 600;
-    }
-
-    .header-actions {
-      display: flex;
-      align-items: center;
-      gap: 6px;
-    }
-
-    .icon-btn {
-      width: 42px;
-      height: 42px;
-      border-radius: var(--radius-full);
-      display: grid;
-      place-items: center;
-      color: var(--text-secondary);
-      background: var(--bg-surface);
-      border: 1px solid var(--border-color);
-      transition: background-color var(--transition), color var(--transition), transform 0.15s ease;
-    }
-
-    .icon-btn:hover {
-      background: var(--bg-subtle);
-      color: var(--text-primary);
-    }
-
-    .icon-btn:active {
-      transform: scale(0.94);
-    }
-
-    .icon-btn.active {
-      background: var(--accent-soft);
-      color: var(--accent);
-      border-color: transparent;
-    }
-
-    /* Search Bar */
-    .search-wrap {
-      position: relative;
-      display: flex;
-      align-items: center;
-    }
-
-    .search-icon {
-      position: absolute;
-      inset-inline-start: 14px;
-      color: var(--text-muted);
-      pointer-events: none;
-      display: flex;
-    }
-
-    .search-input {
-      width: 100%;
-      height: 44px;
-      padding: 0 42px;
-      border-radius: var(--radius-full);
-      border: 1px solid var(--border-color);
-      background: var(--bg-surface);
-      font-size: 0.95rem;
-      outline: none;
-      transition: border-color var(--transition), box-shadow var(--transition);
-    }
-
-    .search-input:focus {
-      border-color: var(--accent);
-      box-shadow: 0 0 0 3px var(--accent-soft);
-    }
-
-    .search-clear {
-      position: absolute;
-      inset-inline-end: 8px;
-      width: 30px;
-      height: 30px;
-      border-radius: var(--radius-full);
-      display: grid;
-      place-items: center;
-      color: var(--text-muted);
-    }
-
-    .search-clear:hover {
-      background: var(--bg-subtle);
-      color: var(--text-primary);
-    }
-
-    /* Filter Chips */
-    .filter-bar {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      overflow-x: auto;
-      padding-bottom: 2px;
-      scrollbar-width: none;
-    }
-
-    .filter-bar::-webkit-scrollbar {
-      display: none;
-    }
-
-    .filter-chip {
-      flex-shrink: 0;
-      height: 34px;
-      padding: 0 14px;
-      border-radius: var(--radius-full);
-      background: var(--bg-surface);
-      border: 1px solid var(--border-color);
-      font-size: 0.84rem;
-      font-weight: 600;
-      color: var(--text-secondary);
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      transition: all var(--transition);
-    }
-
-    .filter-chip.active {
-      background: var(--accent);
-      color: var(--accent-text);
-      border-color: var(--accent);
-    }
-
-    /* =========================================
-       4. Main Content & Notes Grid / List
-    ========================================= */
-    .app-main {
-      max-width: 1040px;
-      margin: 0 auto;
-      padding: 16px 16px 110px;
-    }
-
-    .notes-section {
-      margin-bottom: 24px;
-    }
-
-    .section-heading {
-      margin: 0 0 10px;
-      font-size: 0.82rem;
-      font-weight: 700;
-      color: var(--text-muted);
-      display: flex;
-      align-items: center;
-      gap: 6px;
-    }
-
-    .notes-container {
-      display: grid;
-      gap: 12px;
-      transition: all var(--transition);
-    }
-
-    .notes-container.view-grid {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      align-items: start;
-    }
-
-    .notes-container.view-list {
-      grid-template-columns: 1fr;
-    }
-
-    @media (min-width: 680px) {
-      .notes-container.view-grid {
-        grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
-        gap: 14px;
-      }
-    }
-
-    /* Note Card */
-    .note-card {
-      background: var(--bg-surface);
-      border: 1px solid var(--border-color);
-      border-radius: var(--radius-md);
-      padding: 14px;
-      box-shadow: var(--shadow-card);
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
-      cursor: pointer;
-      position: relative;
-      transition: transform 0.16s ease, box-shadow var(--transition), border-color var(--transition);
-      word-break: break-word;
-    }
-
-    .note-card:hover {
-      border-color: var(--accent);
-      transform: translateY(-2px);
-    }
-
-    .note-card:active {
-      transform: scale(0.985);
-    }
-
-    /* Color-coded variants */
-    .note-card[data-color="amber"] { background: var(--card-amber-bg); border-color: var(--card-amber-border); }
-    .note-card[data-color="emerald"] { background: var(--card-emerald-bg); border-color: var(--card-emerald-border); }
-    .note-card[data-color="sky"] { background: var(--card-sky-bg); border-color: var(--card-sky-border); }
-    .note-card[data-color="rose"] { background: var(--card-rose-bg); border-color: var(--card-rose-border); }
-    .note-card[data-color="violet"] { background: var(--card-violet-bg); border-color: var(--card-violet-border); }
-    .note-card[data-color="peach"] { background: var(--card-peach-bg); border-color: var(--card-peach-border); }
-
-    .note-card-header {
-      display: flex;
-      align-items: flex-start;
-      justify-content: space-between;
-      gap: 8px;
-    }
-
-    .note-title {
-      margin: 0;
-      font-size: 1rem;
-      font-weight: 700;
-      line-height: 1.4;
-      color: var(--text-primary);
-      flex: 1;
-    }
-
-    .note-pin-btn {
-      width: 32px;
-      height: 32px;
-      border-radius: var(--radius-full);
-      display: grid;
-      place-items: center;
-      color: var(--text-muted);
-      flex-shrink: 0;
-      margin-top: -4px;
-      margin-inline-end: -6px;
-      transition: background-color var(--transition), color var(--transition);
-    }
-
-    .note-pin-btn:hover {
-      background: rgba(128, 128, 128, 0.14);
-      color: var(--text-primary);
-    }
-
-    .note-pin-btn.pinned {
-      color: var(--accent);
-      background: var(--accent-soft);
-    }
-
-    .note-body-preview {
-      margin: 0;
-      font-size: 0.9rem;
-      color: var(--text-secondary);
-      white-space: pre-wrap;
-      display: -webkit-box;
-      -webkit-line-clamp: 6;
-      -webkit-box-orient: vertical;
-      overflow: hidden;
-    }
-
-    .view-list .note-body-preview {
-      -webkit-line-clamp: 3;
-    }
-
-    /* Checklist Preview inside Card */
-    .card-checklist {
-      list-style: none;
-      margin: 0;
-      padding: 0;
-      display: flex;
-      flex-direction: column;
-      gap: 6px;
-    }
-
-    .card-check-item {
-      display: flex;
-      align-items: flex-start;
-      gap: 8px;
-      font-size: 0.88rem;
-      color: var(--text-secondary);
-      line-height: 1.4;
-    }
-
-    .card-check-box {
-      width: 18px;
-      height: 18px;
-      border-radius: 5px;
-      border: 1.8px solid var(--text-muted);
-      display: grid;
-      place-items: center;
-      flex-shrink: 0;
-      margin-top: 2px;
-      background: transparent;
-      transition: all var(--transition);
-    }
-
-    .card-check-item.done .card-check-box {
-      background: var(--accent);
-      border-color: var(--accent);
-      color: #fff;
-    }
-
-    .card-check-item.done .card-check-text {
-      text-decoration: line-through;
-      opacity: 0.62;
-    }
-
-    .card-more-items {
-      font-size: 0.78rem;
-      color: var(--text-muted);
-      font-weight: 600;
-    }
-
-    .note-card-footer {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-      margin-top: auto;
-      padding-top: 4px;
-    }
-
-    .note-meta-badges {
-      display: flex;
-      align-items: center;
-      gap: 6px;
-      flex-wrap: wrap;
-    }
-
-    .format-badge {
-      font-size: 0.72rem;
-      font-weight: 700;
-      padding: 2px 8px;
-      border-radius: var(--radius-full);
-      background: rgba(128, 128, 128, 0.12);
-      color: var(--text-secondary);
-    }
-
-    .note-date {
-      font-size: 0.72rem;
-      color: var(--text-muted);
-    }
-
-    .card-delete-btn {
-      width: 30px;
-      height: 30px;
-      border-radius: var(--radius-full);
-      display: grid;
-      place-items: center;
-      color: var(--text-muted);
-      transition: background-color var(--transition), color var(--transition);
-    }
-
-    .card-delete-btn:hover {
-      background: var(--danger-soft);
-      color: var(--danger);
-    }
-
-    /* Empty State */
-    .empty-state {
-      text-align: center;
-      padding: 56px 20px;
-      max-width: 360px;
-      margin: 20px auto;
-    }
-
-    .empty-icon {
-      width: 68px;
-      height: 68px;
-      border-radius: 22px;
-      background: var(--accent-soft);
-      color: var(--accent);
-      display: grid;
-      place-items: center;
-      margin: 0 auto 16px;
-    }
-
-    .empty-title {
-      margin: 0 0 6px;
-      font-size: 1.1rem;
-      font-weight: 700;
-    }
-
-    .empty-desc {
-      margin: 0;
-      font-size: 0.9rem;
-      color: var(--text-muted);
-    }
-
-    /* =========================================
-       5. Floating Action Button (FAB)
-    ========================================= */
-    .fab {
-      position: fixed;
-      bottom: max(20px, env(safe-area-inset-bottom));
-      inset-inline-end: 20px;
-      z-index: 40;
-      height: 56px;
-      padding: 0 20px;
-      border-radius: var(--radius-full);
-      background: var(--accent);
-      color: var(--accent-text);
-      box-shadow: var(--shadow-fab);
-      display: inline-flex;
-      align-items: center;
-      gap: 8px;
-      font-size: 0.98rem;
-      font-weight: 700;
-      transition: transform 0.16s ease, background-color var(--transition);
-    }
-
-    .fab:hover {
-      background: var(--accent-hover);
-      transform: translateY(-2px);
-    }
-
-    .fab:active {
-      transform: scale(0.95);
-    }
-
-    /* =========================================
-       6. Modals / Mobile Bottom Sheets
-    ========================================= */
-    .modal-overlay {
-      position: fixed;
-      inset: 0;
-      z-index: 60;
-      background: var(--backdrop);
-      display: flex;
-      align-items: flex-end;
-      justify-content: center;
-      opacity: 0;
-      pointer-events: none;
-      transition: opacity 0.22s ease;
-    }
-
-    .modal-overlay.open {
-      opacity: 1;
-      pointer-events: auto;
-    }
-
-    .modal-sheet {
-      width: 100%;
-      max-width: 600px;
-      max-height: 92dvh;
-      background: var(--bg-elevated);
-      border-radius: 24px 24px 0 0;
-      display: flex;
-      flex-direction: column;
-      overflow: hidden;
-      transform: translateY(32px);
-      transition: transform 0.24s cubic-bezier(0.2, 0.8, 0.2, 1);
-      border: 1px solid var(--border-color);
-    }
-
-    .modal-overlay.open .modal-sheet {
-      transform: translateY(0);
-    }
-
-    @media (min-width: 640px) {
-      .modal-overlay {
-        align-items: center;
-        padding: 20px;
-      }
-
-      .modal-sheet {
-        border-radius: var(--radius-lg);
-        max-height: 86vh;
-      }
-    }
-
-    .modal-header {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      padding: 14px 18px;
-      border-bottom: 1px solid var(--border-color);
-      gap: 10px;
-    }
-
-    .modal-title {
-      margin: 0;
-      font-size: 1.05rem;
-      font-weight: 700;
-    }
-
-    .modal-header-actions {
-      display: flex;
-      align-items: center;
-      gap: 6px;
-    }
-
-    .modal-body {
-      padding: 16px 18px;
-      overflow-y: auto;
-      display: flex;
-      flex-direction: column;
-      gap: 14px;
-    }
-
-    .modal-footer {
-      padding: 12px 18px max(14px, env(safe-area-inset-bottom));
-      border-top: 1px solid var(--border-color);
-      display: flex;
-      align-items: center;
-      justify-content: flex-end;
-      gap: 10px;
-      background: var(--bg-elevated);
-    }
-
-    .btn {
-      height: 42px;
-      padding: 0 18px;
-      border-radius: var(--radius-sm);
-      font-size: 0.92rem;
-      font-weight: 700;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      gap: 8px;
-      transition: all var(--transition);
-    }
-
-    .btn-primary {
-      background: var(--accent);
-      color: var(--accent-text);
-    }
-
-    .btn-primary:hover {
-      background: var(--accent-hover);
-    }
-
-    .btn-secondary {
-      background: var(--bg-subtle);
-      color: var(--text-primary);
-    }
-
-    .btn-secondary:hover {
-      opacity: 0.88;
-    }
-
-    /* Format Selector Tabs */
-    .format-tabs {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 6px;
-      background: var(--bg-subtle);
-      padding: 4px;
-      border-radius: var(--radius-sm);
-    }
-
-    .format-tab {
-      height: 36px;
-      border-radius: 8px;
-      font-size: 0.84rem;
-      font-weight: 700;
-      color: var(--text-secondary);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      gap: 5px;
-      transition: all var(--transition);
-    }
-
-    .format-tab.active {
-      background: var(--bg-surface);
-      color: var(--accent);
-      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.08);
-    }
-
-    .editor-input {
-      width: 100%;
-      border: 1px solid var(--border-color);
-      background: var(--bg-surface);
-      border-radius: var(--radius-sm);
-      padding: 11px 14px;
-      font-size: 0.96rem;
-      outline: none;
-      transition: border-color var(--transition);
-    }
-
-    .editor-input:focus {
-      border-color: var(--accent);
-    }
-
-    .editor-title-input {
-      font-size: 1.06rem;
-      font-weight: 700;
-    }
-
-    .editor-textarea {
-      min-height: 150px;
-      resize: vertical;
-      line-height: 1.65;
-    }
-
-    /* Checklist Editor */
-    .checklist-editor-list {
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-    }
-
-    .checklist-editor-row {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-    }
-
-    .check-toggle-btn {
-      width: 24px;
-      height: 24px;
-      border-radius: 6px;
-      border: 2px solid var(--text-muted);
-      display: grid;
-      place-items: center;
-      flex-shrink: 0;
-      transition: all var(--transition);
-    }
-
-    .check-toggle-btn.done {
-      background: var(--accent);
-      border-color: var(--accent);
-      color: #fff;
-    }
-
-    .checklist-item-input {
-      flex: 1;
-      height: 40px;
-      padding: 0 12px;
-      border-radius: var(--radius-sm);
-      border: 1px solid var(--border-color);
-      background: var(--bg-surface);
-      font-size: 0.92rem;
-      outline: none;
-    }
-
-    .checklist-item-input:focus {
-      border-color: var(--accent);
-    }
-
-    .checklist-item-input.done {
-      text-decoration: line-through;
-      opacity: 0.65;
-    }
-
-    .remove-item-btn {
-      width: 34px;
-      height: 34px;
-      border-radius: var(--radius-full);
-      display: grid;
-      place-items: center;
-      color: var(--text-muted);
-    }
-
-    .remove-item-btn:hover {
-      background: var(--danger-soft);
-      color: var(--danger);
-    }
-
-    .add-item-btn {
-      align-self: flex-start;
-      height: 36px;
-      padding: 0 12px;
-      border-radius: var(--radius-sm);
-      color: var(--accent);
-      background: var(--accent-soft);
-      font-size: 0.86rem;
-      font-weight: 700;
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-    }
-
-    /* Color Picker */
-    .color-picker-section {
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-    }
-
-    .field-label {
-      font-size: 0.84rem;
-      font-weight: 700;
-      color: var(--text-secondary);
-    }
-
-    .color-swatches {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      flex-wrap: wrap;
-    }
-
-    .color-swatch {
-      width: 38px;
-      height: 38px;
-      border-radius: var(--radius-full);
-      border: 2px solid transparent;
-      display: grid;
-      place-items: center;
-      transition: transform 0.15s ease, border-color var(--transition);
-    }
-
-    .color-swatch[data-color="amber"] { background: var(--card-amber-bg); border-color: var(--card-amber-border); }
-    .color-swatch[data-color="emerald"] { background: var(--card-emerald-bg); border-color: var(--card-emerald-border); }
-    .color-swatch[data-color="sky"] { background: var(--card-sky-bg); border-color: var(--card-sky-border); }
-    .color-swatch[data-color="rose"] { background: var(--card-rose-bg); border-color: var(--card-rose-border); }
-    .color-swatch[data-color="violet"] { background: var(--card-violet-bg); border-color: var(--card-violet-border); }
-    .color-swatch[data-color="peach"] { background: var(--card-peach-bg); border-color: var(--card-peach-border); }
-
-    .color-swatch.selected {
-      border-color: var(--accent);
-      transform: scale(1.1);
-      box-shadow: 0 0 0 3px var(--accent-soft);
-    }
-
-    /* Settings Modal Controls */
-    .settings-group {
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
-    }
-
-    .segmented-2 {
-      display: grid;
-      grid-template-columns: repeat(2, 1fr);
-      gap: 8px;
-    }
-
-    .choice-card {
-      height: 46px;
-      border-radius: var(--radius-sm);
-      border: 1px solid var(--border-color);
-      background: var(--bg-surface);
-      font-size: 0.9rem;
-      font-weight: 700;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      gap: 8px;
-      color: var(--text-secondary);
-      transition: all var(--transition);
-    }
-
-    .choice-card.active {
-      border-color: var(--accent);
-      background: var(--accent-soft);
-      color: var(--accent);
-    }
-
-    .palette-grid {
-      display: grid;
-      grid-template-columns: repeat(2, 1fr);
-      gap: 8px;
-    }
-
-    .palette-dot {
-      width: 16px;
-      height: 16px;
-      border-radius: var(--radius-full);
-      flex-shrink: 0;
-    }
-
-    .export-stack {
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-    }
-
-    .btn-outline {
-      height: 42px;
-      padding: 0 14px;
-      border-radius: var(--radius-sm);
-      border: 1px solid var(--border-color);
-      background: var(--bg-surface);
-      color: var(--text-primary);
-      font-size: 0.88rem;
-      font-weight: 700;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      transition: border-color var(--transition), background-color var(--transition);
-    }
-
-    .btn-outline:hover {
-      border-color: var(--accent);
-      background: var(--bg-subtle);
-    }
-
-    /* =========================================
-       7. Toast Notification (Undo)
-    ========================================= */
-    .toast {
-      position: fixed;
-      bottom: 88px;
-      inset-inline: 16px;
-      max-width: 420px;
-      margin: 0 auto;
-      z-index: 70;
-      background: #111827;
-      color: #f9fafb;
-      padding: 12px 16px;
-      border-radius: var(--radius-md);
-      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.28);
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-      font-size: 0.9rem;
-      font-weight: 600;
-      transform: translateY(20px);
-      opacity: 0;
-      pointer-events: none;
-      transition: all 0.22s ease;
-    }
-
-    .toast.show {
-      transform: translateY(0);
-      opacity: 1;
-      pointer-events: auto;
-    }
-
-    .toast-action {
-      color: #818cf8;
-      font-weight: 800;
-      font-size: 0.9rem;
-      padding: 4px 8px;
-      border-radius: 6px;
-    }
-
-    .toast-action:hover {
-      background: rgba(255, 255, 255, 0.1);
-    }
-  </style>
-  <meta name="theme-color" content="#4f46e5" />
-  <meta name="apple-mobile-web-app-capable" content="yes" />
-  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
-  <meta name="apple-mobile-web-app-title" content="مفكرتي" />
-  <link rel="manifest" href="manifest.json" />
-  <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png" />
-  <link rel="apple-touch-icon" href="icon-192.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="">
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet">
+
+  <link rel="stylesheet" href="styles.css">
 </head>
 <body>
   <!-- Sticky Header -->
@@ -1046,26 +17,24 @@
         <div class="brand">
           <div class="brand-logo" aria-hidden="true">
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
-              <polyline points="14 2 14 8 20 8"/>
-              <line x1="16" y1="13" x2="8" y2="13"/>
-              <line x1="16" y1="17" x2="8" y2="17"/>
+              <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+              <polyline points="14 2 14 8 20 8"></polyline>
+              <line x1="16" y1="13" x2="8" y2="13"></line>
+              <line x1="16" y1="17" x2="8" y2="17"></line>
             </svg>
           </div>
           <div>
             <h1 class="brand-title">مفكرتي</h1>
-            <div class="brand-count" id="notesCountLabel">0 ملاحظات</div>
+            <div class="brand-count" id="notesCountLabel">ملاحظتان</div>
           </div>
         </div>
 
         <div class="header-actions">
-          <button type="button" class="icon-btn" id="layoutToggleBtn" title="تبديل العرض" aria-label="تبديل العرض">
-            <!-- Icon injected dynamically -->
-          </button>
+          <button type="button" class="icon-btn" id="layoutToggleBtn" title="التبديل إلى العرض الشبكي" aria-label="تبديل العرض"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7"></rect><rect x="14" y="3" width="7" height="7"></rect><rect x="14" y="14" width="7" height="7"></rect><rect x="3" y="14" x2="7" height="7"></rect></svg></button>
           <button type="button" class="icon-btn" id="themeSettingsBtn" title="المظهر والإعدادات" aria-label="المظهر والإعدادات">
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <circle cx="12" cy="12" r="3"/>
-              <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+              <circle cx="12" cy="12" r="3"></circle>
+              <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
             </svg>
           </button>
         </div>
@@ -1074,15 +43,15 @@
       <div class="search-wrap">
         <span class="search-icon" aria-hidden="true">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-            <circle cx="11" cy="11" r="8"/>
-            <line x1="21" y1="21" x2="16.65" y2="16.65"/>
+            <circle cx="11" cy="11" r="8"></circle>
+            <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
           </svg>
         </span>
-        <input type="search" id="searchInput" class="search-input" placeholder="ابحث في الملاحظات أو المهام..." autocomplete="off" />
-        <button type="button" id="clearSearchBtn" class="search-clear" title="مسح البحث" aria-label="مسح البحث" hidden>
+        <input type="search" id="searchInput" class="search-input" placeholder="ابحث في الملاحظات أو المهام..." autocomplete="off" value="">
+        <button type="button" id="clearSearchBtn" class="search-clear" title="مسح البحث" aria-label="مسح البحث" hidden="">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-            <line x1="18" y1="6" x2="6" y2="18"/>
-            <line x1="6" y1="6" x2="18" y2="18"/>
+            <line x1="18" y1="6" x2="6" y2="18"></line>
+            <line x1="6" y1="6" x2="18" y2="18"></line>
           </svg>
         </button>
       </div>
@@ -1092,32 +61,33 @@
         <button type="button" class="filter-chip" data-filter="text">نص عادي</button>
         <button type="button" class="filter-chip" data-filter="checklist">قائمة مهام</button>
         <button type="button" class="filter-chip" data-filter="color">بطاقة ملونة</button>
+        <button type="button" class="filter-chip" data-filter="trash" id="trashFilterChip">سلة المحذوفات</button>
       </div>
     </div>
   </header>
 
   <!-- Main Workspace -->
   <main class="app-main">
-    <section class="notes-section" id="pinnedSection" hidden>
+    <section class="notes-section" id="pinnedSection" hidden="">
       <h2 class="section-heading">
         <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor">
-          <path d="M16 12V4h1V2H7v2h1v8l-2 2v2h5v6l1 1 1-1v-6h5v-2l-2-2z"/>
+          <path d="M16 12V4h1V2H7v2h1v8l-2 2v2h5v6l1 1 1-1v-6h5v-2l-2-2z"></path>
         </svg>
         مثبّتة
       </h2>
-      <div class="notes-container view-grid" id="pinnedGrid"></div>
+      <div class="notes-container view-list" id="pinnedGrid"></div>
     </section>
 
-    <section class="notes-section" id="othersSection" hidden>
-      <h2 class="section-heading" id="othersHeading">ملاحظات أخرى</h2>
-      <div class="notes-container view-grid" id="othersGrid"></div>
+    <section class="notes-section" id="othersSection" hidden="">
+      <h2 class="section-heading" id="othersHeading" hidden="">ملاحظات أخرى</h2>
+      <div class="notes-container view-list" id="othersGrid"></div>
     </section>
 
-    <div class="empty-state" id="emptyState" hidden>
+    <div class="empty-state" id="emptyState" hidden="">
       <div class="empty-icon">
         <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-          <path d="M12 20h9"/>
-          <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/>
+          <path d="M12 20h9"></path>
+          <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path>
         </svg>
       </div>
       <h3 class="empty-title" id="emptyTitle">لا توجد ملاحظات بعد</h3>
@@ -1128,8 +98,8 @@
   <!-- Floating Action Button -->
   <button type="button" class="fab" id="addNoteBtn" aria-label="إنشاء ملاحظة جديدة">
     <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
-      <line x1="12" y1="5" x2="12" y2="19"/>
-      <line x1="5" y1="12" x2="19" y2="12"/>
+      <line x1="12" y1="5" x2="12" y2="19"></line>
+      <line x1="5" y1="12" x2="19" y2="12"></line>
     </svg>
     <span>ملاحظة جديدة</span>
   </button>
@@ -1142,22 +112,22 @@
         <div class="modal-header-actions">
           <button type="button" class="icon-btn" id="modalPinBtn" title="تثبيت الملاحظة" aria-label="تثبيت الملاحظة">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor">
-              <path d="M16 12V4h1V2H7v2h1v8l-2 2v2h5v6l1 1 1-1v-6h5v-2l-2-2z"/>
+              <path d="M16 12V4h1V2H7v2h1v8l-2 2v2h5v6l1 1 1-1v-6h5v-2l-2-2z"></path>
             </svg>
           </button>
-          <button type="button" class="icon-btn" id="modalDeleteBtn" title="حذف الملاحظة" aria-label="حذف الملاحظة" hidden>
+          <button type="button" class="icon-btn" id="modalDeleteBtn" title="نقل إلى سلة المحذوفات" aria-label="نقل إلى سلة المحذوفات" hidden="">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <polyline points="3 6 5 6 21 6"/>
-              <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/>
-              <path d="M10 11v6"/>
-              <path d="M14 11v6"/>
-              <path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/>
+              <polyline points="3 6 5 6 21 6"></polyline>
+              <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"></path>
+              <path d="M10 11v6"></path>
+              <path d="M14 11v6"></path>
+              <path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"></path>
             </svg>
           </button>
           <button type="button" class="icon-btn" id="closeNoteModalBtn" title="إغلاق" aria-label="إغلاق">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-              <line x1="18" y1="6" x2="6" y2="18"/>
-              <line x1="6" y1="6" x2="18" y2="18"/>
+              <line x1="18" y1="6" x2="6" y2="18"></line>
+              <line x1="6" y1="6" x2="18" y2="18"></line>
             </svg>
           </button>
         </div>
@@ -1170,24 +140,24 @@
           <button type="button" class="format-tab" data-format="color">بطاقة ملونة</button>
         </div>
 
-        <input type="text" id="noteTitleInput" class="editor-input editor-title-input" placeholder="عنوان الملاحظة (اختياري)" />
+        <input type="text" id="noteTitleInput" class="editor-input editor-title-input" placeholder="عنوان الملاحظة (اختياري)">
 
         <div id="textEditorWrap">
           <textarea id="noteContentInput" class="editor-input editor-textarea" placeholder="اكتب ملاحظتك هنا..."></textarea>
         </div>
 
-        <div id="checklistEditorWrap" hidden>
+        <div id="checklistEditorWrap" hidden="">
           <div class="checklist-editor-list" id="checklistItemsContainer"></div>
           <button type="button" class="add-item-btn" id="addChecklistItemBtn" style="margin-top: 10px;">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-              <line x1="12" y1="5" x2="12" y2="19"/>
-              <line x1="5" y1="12" x2="19" y2="12"/>
+              <line x1="12" y1="5" x2="12" y2="19"></line>
+              <line x1="5" y1="12" x2="19" y2="12"></line>
             </svg>
             إضافة عنصر
           </button>
         </div>
 
-        <div class="color-picker-section" id="colorPickerWrap" hidden>
+        <div class="color-picker-section" id="colorPickerWrap" hidden="">
           <span class="field-label">لون البطاقة</span>
           <div class="color-swatches" id="colorSwatches">
             <button type="button" class="color-swatch selected" data-color="amber" aria-label="كهرماني"></button>
@@ -1208,14 +178,14 @@
   </div>
 
   <!-- Theme & Export Modal -->
-  <div class="modal-overlay" id="settingsModal" aria-hidden="true" role="dialog" aria-modal="true" aria-labelledby="settingsModalTitle">
+  <div class="modal-overlay" id="settingsModal" aria-hidden="false" role="dialog" aria-modal="true" aria-labelledby="settingsModalTitle">
     <div class="modal-sheet">
       <div class="modal-header">
         <h2 class="modal-title" id="settingsModalTitle">المظهر وإعدادات المشروع</h2>
         <button type="button" class="icon-btn" id="closeSettingsModalBtn" title="إغلاق" aria-label="إغلاق">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-            <line x1="18" y1="6" x2="6" y2="18"/>
-            <line x1="6" y1="6" x2="18" y2="18"/>
+            <line x1="18" y1="6" x2="6" y2="18"></line>
+            <line x1="6" y1="6" x2="18" y2="18"></line>
           </svg>
         </button>
       </div>
@@ -1224,19 +194,19 @@
         <div class="settings-group">
           <span class="field-label">الوضع</span>
           <div class="segmented-2">
-            <button type="button" class="choice-card theme-mode-btn" data-mode="light">
+            <button type="button" class="choice-card theme-mode-btn active" data-mode="light">
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                <circle cx="12" cy="12" r="5"/>
-                <line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/>
-                <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/>
-                <line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/>
-                <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/>
+                <circle cx="12" cy="12" r="5"></circle>
+                <line x1="12" y1="1" x2="12" y2="3"></line><line x1="12" y1="21" x2="12" y2="23"></line>
+                <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line>
+                <line x1="1" y1="12" x2="3" y2="12"></line><line x1="21" y1="12" x2="23" y2="12"></line>
+                <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>
               </svg>
               فاتح
             </button>
             <button type="button" class="choice-card theme-mode-btn" data-mode="dark">
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
+                <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
               </svg>
               داكن
             </button>
@@ -1246,7 +216,7 @@
         <div class="settings-group">
           <span class="field-label">لوحة الألوان</span>
           <div class="palette-grid">
-            <button type="button" class="choice-card palette-btn" data-palette="indigo">
+            <button type="button" class="choice-card palette-btn active" data-palette="indigo">
               <span class="palette-dot" style="background:#4f46e5"></span> نيلي عصري
             </button>
             <button type="button" class="choice-card palette-btn" data-palette="emerald">
@@ -1262,32 +232,43 @@
         </div>
 
         <div class="settings-group">
-          <span class="field-label">تصدير المشروع والنسخ الاحتياطي</span>
+          <span class="field-label">النسخ الاحتياطي وتصدير المشروع</span>
           <div class="export-stack">
-            <button type="button" class="btn-outline" id="exportZipBtn">
-              <span>تصدير ملفات المشروع المفصولة (ZIP)</span>
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
-                <polyline points="7 10 12 15 17 10"/>
-                <line x1="12" y1="15" x2="12" y2="3"/>
-              </svg>
-            </button>
             <button type="button" class="btn-outline" id="exportJsonBtn">
-              <span>تصدير نسخة احتياطية للملاحظات (JSON)</span>
+              <span>تصدير نسخة احتياطية (JSON)</span>
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
-                <polyline points="14 2 14 8 20 8"/>
+                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                <polyline points="14 2 14 8 20 8"></polyline>
               </svg>
             </button>
             <button type="button" class="btn-outline" id="importJsonBtn">
-              <span>استيراد ملاحظات من ملف (JSON)</span>
+              <span>استيراد نسخة احتياطية (JSON)</span>
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
-                <polyline points="17 8 12 3 7 8"/>
-                <line x1="12" y1="3" x2="12" y2="15"/>
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                <polyline points="17 8 12 3 7 8"></polyline>
+                <line x1="12" y1="3" x2="12" y2="15"></line>
               </svg>
             </button>
-            <input type="file" id="importJsonInput" accept="application/json,.json" hidden />
+            <button type="button" class="btn-outline" id="exportZipBtn">
+              <span>تصدير ملفات المشروع المفصولة (ZIP)</span>
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                <polyline points="7 10 12 15 17 10"></polyline>
+                <line x1="12" y1="15" x2="12" y2="3"></line>
+              </svg>
+            </button>
+            <input type="file" id="importJsonInput" accept="application/json,.json" hidden="">
+
+            <div class="import-choice-box" id="importChoiceBox" hidden="">
+              <p class="import-choice-text" id="importChoiceText"></p>
+              <div class="import-choice-actions">
+                <button type="button" class="btn btn-primary btn-sm" id="importMergeBtn">دمج (بدون تكرار)</button>
+                <button type="button" class="btn btn-danger-soft btn-sm" id="importReplaceBtn">استبدال الكل</button>
+                <button type="button" class="btn btn-secondary btn-sm" id="importCancelBtn">إلغاء</button>
+              </div>
+            </div>
+
+            <div class="backup-status" id="backupStatus" role="status" hidden=""></div>
           </div>
         </div>
       </div>
@@ -1297,978 +278,9 @@
   <!-- Undo / Feedback Toast -->
   <div class="toast" id="toast" role="status" aria-live="polite">
     <span id="toastMessage"></span>
-    <button type="button" class="toast-action" id="toastActionBtn" hidden>تراجع</button>
+    <button type="button" class="toast-action" id="toastActionBtn" hidden="">تراجع</button>
   </div>
 
-  <script id="app-script">
-    (() => {
-      'use strict';
+  <script src="app.js" defer=""></script>
 
-      /* =========================================
-         1. Storage Module
-      ========================================= */
-      const STORAGE_KEY = 'arabic_notes_app_v1';
-
-      const DEFAULT_SETTINGS = {
-        theme: 'light',
-        palette: 'indigo',
-        layout: 'grid'
-      };
-
-      const SEED_NOTES = [
-        {
-          id: 'seed-1',
-          format: 'checklist',
-          title: 'مهام اليوم السريعة',
-          content: '',
-          items: [
-            { id: 'i-1', text: 'مراجعة جدول الأعمال الصباحي', done: true },
-            { id: 'i-2', text: 'كتابة ملخص الأفكار الجديدة', done: false },
-            { id: 'i-3', text: 'الرد على الرسائل المهمة', done: false }
-          ],
-          color: 'amber',
-          pinned: true,
-          updatedAt: Date.now() - 1000 * 60 * 30
-        },
-        {
-          id: 'seed-2',
-          format: 'color',
-          title: 'فكرة مشروع جديد',
-          content: 'تصميم واجهة عربية بسيطة تركز على سهولة الاستخدام بيد واحدة مع دعم كامل للوضع الليلي.',
-          items: [],
-          color: 'sky',
-          pinned: false,
-          updatedAt: Date.now() - 1000 * 60 * 120
-        },
-        {
-          id: 'seed-3',
-          format: 'text',
-          title: 'ملاحظة نصية سريعة',
-          content: 'يمكنك تثبيت الملاحظات المهمة في الأعلى، أو التبديل بين العرض الشبكي وعرض القائمة، كما يمكنك تصدير ملفات المشروع كاملة من الإعدادات.',
-          items: [],
-          color: 'amber',
-          pinned: false,
-          updatedAt: Date.now() - 1000 * 60 * 240
-        }
-      ];
-
-      const Storage = {
-        load() {
-          try {
-            const raw = localStorage.getItem(STORAGE_KEY);
-            if (!raw) {
-              const initial = {
-                initialized: true,
-                notes: SEED_NOTES,
-                settings: { ...DEFAULT_SETTINGS }
-              };
-              this.save(initial);
-              return initial;
-            }
-            const parsed = JSON.parse(raw);
-            return {
-              initialized: true,
-              notes: Array.isArray(parsed.notes) ? parsed.notes : [],
-              settings: { ...DEFAULT_SETTINGS, ...(parsed.settings || {}) }
-            };
-          } catch {
-            return {
-              initialized: true,
-              notes: [...SEED_NOTES],
-              settings: { ...DEFAULT_SETTINGS }
-            };
-          }
-        },
-        save(data) {
-          try {
-            localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
-          } catch {
-            /* Graceful fallback in restricted environments */
-          }
-        }
-      };
-
-      /* =========================================
-         2. Helpers & Arabic Search Normalization
-      ========================================= */
-      const uid = () => `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`;
-
-      const normalizeArabic = (str = '') =>
-        str
-          .toLowerCase()
-          .replace(/[أإآ]/g, 'ا')
-          .replace(/ى/g, 'ي')
-          .replace(/ة/g, 'ه')
-          .replace(/[\u064B-\u065F\u0670]/g, '');
-
-      const formatRelativeDate = (ts) => {
-        try {
-          return new Intl.DateTimeFormat('ar-EG', {
-            month: 'short',
-            day: 'numeric',
-            hour: '2-digit',
-            minute: '2-digit'
-          }).format(new Date(ts));
-        } catch {
-          return '';
-        }
-      };
-
-      const FORMAT_LABELS = {
-        text: 'نص',
-        checklist: 'قائمة',
-        color: 'ملونة'
-      };
-
-      /* =========================================
-         3. App State
-      ========================================= */
-      const persisted = Storage.load();
-      const state = {
-        notes: persisted.notes,
-        settings: persisted.settings,
-        searchQuery: '',
-        activeFilter: 'all',
-        editor: {
-          id: null,
-          format: 'text',
-          pinned: false,
-          color: 'amber',
-          items: []
-        },
-        lastDeleted: null,
-        toastTimer: null
-      };
-
-      const persistState = () => {
-        Storage.save({
-          initialized: true,
-          notes: state.notes,
-          settings: state.settings
-        });
-      };
-
-      /* =========================================
-         4. DOM References
-      ========================================= */
-      const els = {
-        notesCountLabel: document.getElementById('notesCountLabel'),
-        layoutToggleBtn: document.getElementById('layoutToggleBtn'),
-        themeSettingsBtn: document.getElementById('themeSettingsBtn'),
-        searchInput: document.getElementById('searchInput'),
-        clearSearchBtn: document.getElementById('clearSearchBtn'),
-        filterChips: document.querySelectorAll('.filter-chip'),
-        pinnedSection: document.getElementById('pinnedSection'),
-        pinnedGrid: document.getElementById('pinnedGrid'),
-        othersSection: document.getElementById('othersSection'),
-        othersHeading: document.getElementById('othersHeading'),
-        othersGrid: document.getElementById('othersGrid'),
-        emptyState: document.getElementById('emptyState'),
-        emptyTitle: document.getElementById('emptyTitle'),
-        emptyDesc: document.getElementById('emptyDesc'),
-        addNoteBtn: document.getElementById('addNoteBtn'),
-
-        // Note Modal
-        noteModal: document.getElementById('noteModal'),
-        noteModalTitle: document.getElementById('noteModalTitle'),
-        modalPinBtn: document.getElementById('modalPinBtn'),
-        modalDeleteBtn: document.getElementById('modalDeleteBtn'),
-        closeNoteModalBtn: document.getElementById('closeNoteModalBtn'),
-        formatTabs: document.querySelectorAll('.format-tab'),
-        noteTitleInput: document.getElementById('noteTitleInput'),
-        textEditorWrap: document.getElementById('textEditorWrap'),
-        noteContentInput: document.getElementById('noteContentInput'),
-        checklistEditorWrap: document.getElementById('checklistEditorWrap'),
-        checklistItemsContainer: document.getElementById('checklistItemsContainer'),
-        addChecklistItemBtn: document.getElementById('addChecklistItemBtn'),
-        colorPickerWrap: document.getElementById('colorPickerWrap'),
-        colorSwatches: document.querySelectorAll('.color-swatch'),
-        cancelNoteBtn: document.getElementById('cancelNoteBtn'),
-        saveNoteBtn: document.getElementById('saveNoteBtn'),
-
-        // Settings Modal
-        settingsModal: document.getElementById('settingsModal'),
-        closeSettingsModalBtn: document.getElementById('closeSettingsModalBtn'),
-        themeModeBtns: document.querySelectorAll('.theme-mode-btn'),
-        paletteBtns: document.querySelectorAll('.palette-btn'),
-        exportZipBtn: document.getElementById('exportZipBtn'),
-        exportJsonBtn: document.getElementById('exportJsonBtn'),
-        importJsonBtn: document.getElementById('importJsonBtn'),
-        importJsonInput: document.getElementById('importJsonInput'),
-
-        // Toast
-        toast: document.getElementById('toast'),
-        toastMessage: document.getElementById('toastMessage'),
-        toastActionBtn: document.getElementById('toastActionBtn')
-      };
-
-      /* =========================================
-         5. Theme & Layout Controllers
-      ========================================= */
-      const applyThemeAndLayout = () => {
-        const { theme, palette, layout } = state.settings;
-        document.documentElement.setAttribute('data-theme', theme);
-        document.documentElement.setAttribute('data-palette', palette);
-
-        // Layout classes
-        [els.pinnedGrid, els.othersGrid].forEach((grid) => {
-          grid.classList.toggle('view-grid', layout === 'grid');
-          grid.classList.toggle('view-list', layout === 'list');
-        });
-
-        // Layout icon (shows target view or current view icon clearly)
-        els.layoutToggleBtn.innerHTML = layout === 'grid'
-          ? `<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>`
-          : `<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>`;
-        els.layoutToggleBtn.title = layout === 'grid' ? 'التبديل إلى عرض القائمة' : 'التبديل إلى العرض الشبكي';
-
-        // Settings buttons active state
-        els.themeModeBtns.forEach((btn) => btn.classList.toggle('active', btn.dataset.mode === theme));
-        els.paletteBtns.forEach((btn) => btn.classList.toggle('active', btn.dataset.palette === palette));
-      };
-
-      /* =========================================
-         6. Notes Rendering
-      ========================================= */
-      const createSvgIcon = (pathMarkup, size = 16) => {
-        const span = document.createElement('span');
-        span.style.display = 'inline-flex';
-        span.innerHTML = `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">${pathMarkup}</svg>`;
-        return span.firstElementChild;
-      };
-
-      const buildNoteCard = (note) => {
-        const card = document.createElement('article');
-        card.className = 'note-card';
-        card.dataset.id = note.id;
-        if (note.format === 'color') {
-          card.dataset.color = note.color || 'amber';
-        }
-
-        // Header
-        const header = document.createElement('div');
-        header.className = 'note-card-header';
-
-        const titleEl = document.createElement('h3');
-        titleEl.className = 'note-title';
-        titleEl.textContent = note.title.trim() || 'بدون عنوان';
-
-        const pinBtn = document.createElement('button');
-        pinBtn.type = 'button';
-        pinBtn.className = `note-pin-btn${note.pinned ? ' pinned' : ''}`;
-        pinBtn.title = note.pinned ? 'إلغاء التثبيت' : 'تثبيت الملاحظة';
-        pinBtn.setAttribute('aria-label', pinBtn.title);
-        pinBtn.innerHTML = `<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M16 12V4h1V2H7v2h1v8l-2 2v2h5v6l1 1 1-1v-6h5v-2l-2-2z"/></svg>`;
-        pinBtn.addEventListener('click', (e) => {
-          e.stopPropagation();
-          togglePinNote(note.id);
-        });
-
-        header.append(titleEl, pinBtn);
-        card.appendChild(header);
-
-        // Content based on format
-        if (note.format === 'checklist') {
-          const list = document.createElement('ul');
-          list.className = 'card-checklist';
-          const items = Array.isArray(note.items) ? note.items : [];
-          const visibleItems = items.slice(0, 5);
-
-          visibleItems.forEach((item) => {
-            const li = document.createElement('li');
-            li.className = `card-check-item${item.done ? ' done' : ''}`;
-
-            const box = document.createElement('button');
-            box.type = 'button';
-            box.className = 'card-check-box';
-            box.setAttribute('aria-label', item.done ? 'إلغاء الإنجاز' : 'تحديد كمكتمل');
-            if (item.done) {
-              box.appendChild(createSvgIcon('<polyline points="20 6 9 17 4 12"/>', 12));
-            }
-            box.addEventListener('click', (e) => {
-              e.stopPropagation();
-              toggleCardChecklistItem(note.id, item.id);
-            });
-
-            const textSpan = document.createElement('span');
-            textSpan.className = 'card-check-text';
-            textSpan.textContent = item.text;
-
-            li.append(box, textSpan);
-            list.appendChild(li);
-          });
-
-          card.appendChild(list);
-
-          if (items.length > 5) {
-            const more = document.createElement('div');
-            more.className = 'card-more-items';
-            more.textContent = `+ ${items.length - 5} عناصر أخرى`;
-            card.appendChild(more);
-          }
-        } else if (note.content && note.content.trim()) {
-          const body = document.createElement('p');
-          body.className = 'note-body-preview';
-          body.textContent = note.content;
-          card.appendChild(body);
-        }
-
-        // Footer
-        const footer = document.createElement('div');
-        footer.className = 'note-card-footer';
-
-        const meta = document.createElement('div');
-        meta.className = 'note-meta-badges';
-
-        const badge = document.createElement('span');
-        badge.className = 'format-badge';
-        if (note.format === 'checklist') {
-          const items = note.items || [];
-          const doneCount = items.filter((i) => i.done).length;
-          badge.textContent = `قائمة ${doneCount}/${items.length}`;
-        } else {
-          badge.textContent = FORMAT_LABELS[note.format] || 'نص';
-        }
-
-        const dateEl = document.createElement('span');
-        dateEl.className = 'note-date';
-        dateEl.textContent = formatRelativeDate(note.updatedAt);
-
-        meta.append(badge, dateEl);
-
-        const delBtn = document.createElement('button');
-        delBtn.type = 'button';
-        delBtn.className = 'card-delete-btn';
-        delBtn.title = 'حذف الملاحظة';
-        delBtn.setAttribute('aria-label', 'حذف الملاحظة');
-        delBtn.appendChild(createSvgIcon('<polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/>', 15));
-        delBtn.addEventListener('click', (e) => {
-          e.stopPropagation();
-          deleteNote(note.id);
-        });
-
-        footer.append(meta, delBtn);
-        card.appendChild(footer);
-
-        card.addEventListener('click', () => openNoteModal(note.id));
-        return card;
-      };
-
-      const renderNotes = () => {
-        const query = normalizeArabic(state.searchQuery.trim());
-        const filter = state.activeFilter;
-
-        const filtered = state.notes
-          .filter((note) => {
-            if (filter !== 'all' && note.format !== filter) return false;
-            if (!query) return true;
-            const haystacks = [
-              note.title || '',
-              note.content || '',
-              ...(note.items || []).map((i) => i.text || '')
-            ];
-            return haystacks.some((text) => normalizeArabic(text).includes(query));
-          })
-          .sort((a, b) => b.updatedAt - a.updatedAt);
-
-        const pinned = filtered.filter((n) => n.pinned);
-        const others = filtered.filter((n) => !n.pinned);
-
-        els.pinnedGrid.innerHTML = '';
-        els.othersGrid.innerHTML = '';
-
-        pinned.forEach((n) => els.pinnedGrid.appendChild(buildNoteCard(n)));
-        others.forEach((n) => els.othersGrid.appendChild(buildNoteCard(n)));
-
-        els.pinnedSection.hidden = pinned.length === 0;
-        els.othersSection.hidden = others.length === 0;
-        els.othersHeading.hidden = pinned.length === 0;
-
-        // Total count label
-        const total = state.notes.length;
-        els.notesCountLabel.textContent = total === 1 ? 'ملاحظة واحدة' : total === 2 ? 'ملاحظتان' : `${total} ملاحظات`;
-
-        // Empty state
-        const isEmpty = filtered.length === 0;
-        els.emptyState.hidden = !isEmpty;
-        if (isEmpty) {
-          if (state.notes.length === 0) {
-            els.emptyTitle.textContent = 'لا توجد ملاحظات بعد';
-            els.emptyDesc.textContent = 'اضغط على زر «ملاحظة جديدة» بالأسفل لبدء تدوين أفكارك ومهامك.';
-          } else {
-            els.emptyTitle.textContent = 'لا توجد نتائج مطابقة';
-            els.emptyDesc.textContent = 'جرّب تغيير كلمات البحث أو إزالة الفلتر المحدد.';
-          }
-        }
-      };
-
-      /* =========================================
-         7. Note Actions (CRUD, Pin, Checklist)
-      ========================================= */
-      const togglePinNote = (id) => {
-        const note = state.notes.find((n) => n.id === id);
-        if (!note) return;
-        note.pinned = !note.pinned;
-        note.updatedAt = Date.now();
-        persistState();
-        renderNotes();
-      };
-
-      const toggleCardChecklistItem = (noteId, itemId) => {
-        const note = state.notes.find((n) => n.id === noteId);
-        if (!note || !Array.isArray(note.items)) return;
-        const item = note.items.find((i) => i.id === itemId);
-        if (!item) return;
-        item.done = !item.done;
-        note.updatedAt = Date.now();
-        persistState();
-        renderNotes();
-      };
-
-      const deleteNote = (id) => {
-        const idx = state.notes.findIndex((n) => n.id === id);
-        if (idx === -1) return;
-        const [removed] = state.notes.splice(idx, 1);
-        state.lastDeleted = { note: removed, index: idx };
-        persistState();
-        renderNotes();
-        showToast('تم حذف الملاحظة', true);
-      };
-
-      const undoDelete = () => {
-        if (!state.lastDeleted) return;
-        const { note, index } = state.lastDeleted;
-        const targetIdx = Math.min(index, state.notes.length);
-        state.notes.splice(targetIdx, 0, note);
-        state.lastDeleted = null;
-        persistState();
-        renderNotes();
-        hideToast();
-      };
-
-      /* =========================================
-         8. Toast Controller
-      ========================================= */
-      const showToast = (message, withUndo = false) => {
-        clearTimeout(state.toastTimer);
-        els.toastMessage.textContent = message;
-        els.toastActionBtn.hidden = !withUndo;
-        els.toast.classList.add('show');
-        state.toastTimer = setTimeout(hideToast, 4200);
-      };
-
-      const hideToast = () => {
-        clearTimeout(state.toastTimer);
-        els.toast.classList.remove('show');
-      };
-
-      /* =========================================
-         9. Note Editor Modal Controller
-      ========================================= */
-      const renderChecklistEditor = (focusIndex = -1) => {
-        els.checklistItemsContainer.innerHTML = '';
-        state.editor.items.forEach((item, index) => {
-          const row = document.createElement('div');
-          row.className = 'checklist-editor-row';
-
-          const toggle = document.createElement('button');
-          toggle.type = 'button';
-          toggle.className = `check-toggle-btn${item.done ? ' done' : ''}`;
-          toggle.setAttribute('aria-label', 'تبديل الحالة');
-          if (item.done) {
-            toggle.appendChild(createSvgIcon('<polyline points="20 6 9 17 4 12"/>', 14));
-          }
-          toggle.addEventListener('click', () => {
-            item.done = !item.done;
-            renderChecklistEditor();
-          });
-
-          const input = document.createElement('input');
-          input.type = 'text';
-          input.className = `checklist-item-input${item.done ? ' done' : ''}`;
-          input.placeholder = 'أضف مهمة...';
-          input.value = item.text;
-          input.addEventListener('input', (e) => {
-            item.text = e.target.value;
-          });
-          input.addEventListener('keydown', (e) => {
-            if (e.key === 'Enter') {
-              e.preventDefault();
-              state.editor.items.splice(index + 1, 0, { id: uid(), text: '', done: false });
-              renderChecklistEditor(index + 1);
-            } else if (e.key === 'Backspace' && !input.value && state.editor.items.length > 1) {
-              e.preventDefault();
-              state.editor.items.splice(index, 1);
-              renderChecklistEditor(Math.max(0, index - 1));
-            }
-          });
-
-          const removeBtn = document.createElement('button');
-          removeBtn.type = 'button';
-          removeBtn.className = 'remove-item-btn';
-          removeBtn.setAttribute('aria-label', 'حذف العنصر');
-          removeBtn.appendChild(createSvgIcon('<line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>', 16));
-          removeBtn.addEventListener('click', () => {
-            if (state.editor.items.length === 1) {
-              item.text = '';
-              item.done = false;
-              renderChecklistEditor(0);
-              return;
-            }
-            state.editor.items.splice(index, 1);
-            renderChecklistEditor();
-          });
-
-          row.append(toggle, input, removeBtn);
-          els.checklistItemsContainer.appendChild(row);
-
-          if (index === focusIndex) {
-            requestAnimationFrame(() => input.focus());
-          }
-        });
-      };
-
-      const syncEditorUI = () => {
-        const { format, pinned, color, id } = state.editor;
-        els.noteModalTitle.textContent = id ? 'تعديل الملاحظة' : 'ملاحظة جديدة';
-        els.modalDeleteBtn.hidden = !id;
-        els.modalPinBtn.classList.toggle('active', pinned);
-
-        els.formatTabs.forEach((tab) => {
-          tab.classList.toggle('active', tab.dataset.format === format);
-        });
-
-        const isChecklist = format === 'checklist';
-        els.textEditorWrap.hidden = isChecklist;
-        els.checklistEditorWrap.hidden = !isChecklist;
-        els.colorPickerWrap.hidden = format !== 'color';
-
-        els.colorSwatches.forEach((swatch) => {
-          swatch.classList.toggle('selected', swatch.dataset.color === color);
-        });
-      };
-
-      const switchEditorFormat = (nextFormat) => {
-        const prevFormat = state.editor.format;
-        if (prevFormat === nextFormat) return;
-
-        // Preserve user content seamlessly when switching between text and checklist
-        if (nextFormat === 'checklist' && prevFormat !== 'checklist') {
-          const lines = els.noteContentInput.value
-            .split('\n')
-            .map((l) => l.trim())
-            .filter(Boolean);
-          state.editor.items = lines.length
-            ? lines.map((line) => ({ id: uid(), text: line, done: false }))
-            : [{ id: uid(), text: '', done: false }];
-          renderChecklistEditor();
-        } else if (prevFormat === 'checklist' && nextFormat !== 'checklist') {
-          const joined = state.editor.items
-            .map((i) => i.text.trim())
-            .filter(Boolean)
-            .join('\n');
-          els.noteContentInput.value = joined;
-        }
-
-        state.editor.format = nextFormat;
-        syncEditorUI();
-      };
-
-      const openNoteModal = (noteId = null) => {
-        if (noteId) {
-          const note = state.notes.find((n) => n.id === noteId);
-          if (!note) return;
-          state.editor = {
-            id: note.id,
-            format: note.format,
-            pinned: Boolean(note.pinned),
-            color: note.color || 'amber',
-            items: (note.items || []).map((i) => ({ ...i }))
-          };
-          els.noteTitleInput.value = note.title || '';
-          els.noteContentInput.value = note.content || '';
-          if (state.editor.format === 'checklist' && state.editor.items.length === 0) {
-            state.editor.items = [{ id: uid(), text: '', done: false }];
-          }
-        } else {
-          state.editor = {
-            id: null,
-            format: state.activeFilter !== 'all' ? state.activeFilter : 'text',
-            pinned: false,
-            color: 'amber',
-            items: [{ id: uid(), text: '', done: false }]
-          };
-          els.noteTitleInput.value = '';
-          els.noteContentInput.value = '';
-        }
-
-        if (state.editor.format === 'checklist') {
-          renderChecklistEditor();
-        }
-        syncEditorUI();
-        els.noteModal.classList.add('open');
-        els.noteModal.setAttribute('aria-hidden', 'false');
-        requestAnimationFrame(() => els.noteTitleInput.focus());
-      };
-
-      const closeNoteModal = () => {
-        els.noteModal.classList.remove('open');
-        els.noteModal.setAttribute('aria-hidden', 'true');
-      };
-
-      const saveEditorNote = () => {
-        const title = els.noteTitleInput.value.trim();
-        const format = state.editor.format;
-        const content = els.noteContentInput.value.trim();
-        const cleanItems = state.editor.items
-          .map((i) => ({ id: i.id || uid(), text: i.text.trim(), done: Boolean(i.done) }))
-          .filter((i) => i.text.length > 0);
-
-        const isEmpty = format === 'checklist'
-          ? !title && cleanItems.length === 0
-          : !title && !content;
-
-        if (isEmpty) {
-          if (state.editor.id) {
-            deleteNote(state.editor.id);
-          }
-          closeNoteModal();
-          return;
-        }
-
-        const payload = {
-          id: state.editor.id || uid(),
-          format,
-          title,
-          content: format === 'checklist' ? '' : els.noteContentInput.value,
-          items: format === 'checklist' ? cleanItems : [],
-          color: state.editor.color || 'amber',
-          pinned: state.editor.pinned,
-          updatedAt: Date.now()
-        };
-
-        if (state.editor.id) {
-          const idx = state.notes.findIndex((n) => n.id === state.editor.id);
-          if (idx !== -1) state.notes[idx] = payload;
-        } else {
-          state.notes.unshift(payload);
-        }
-
-        persistState();
-        renderNotes();
-        closeNoteModal();
-      };
-
-      /* =========================================
-         10. Project ZIP & JSON Export Module
-      ========================================= */
-      const crcTable = (() => {
-        const table = new Uint32Array(256);
-        for (let n = 0; n < 256; n++) {
-          let c = n;
-          for (let k = 0; k < 8; k++) {
-            c = (c & 1) ? (0xedb88320 ^ (c >>> 1)) : (c >>> 1);
-          }
-          table[n] = c >>> 0;
-        }
-        return table;
-      })();
-
-      const crc32 = (bytes) => {
-        let crc = 0xffffffff;
-        for (let i = 0; i < bytes.length; i++) {
-          crc = crcTable[(crc ^ bytes[i]) & 0xff] ^ (crc >>> 8);
-        }
-        return (crc ^ 0xffffffff) >>> 0;
-      };
-
-      const buildUncompressedZip = (files) => {
-        const encoder = new TextEncoder();
-        const localParts = [];
-        const centralParts = [];
-        let offset = 0;
-
-        files.forEach(({ name, content }) => {
-          const nameBytes = encoder.encode(name);
-          const dataBytes = encoder.encode(content);
-          const crc = crc32(dataBytes);
-          const size = dataBytes.length;
-
-          const localHeader = new ArrayBuffer(30 + nameBytes.length);
-          const lv = new DataView(localHeader);
-          lv.setUint32(0, 0x04034b50, true);
-          lv.setUint16(4, 20, true);
-          lv.setUint16(6, 0x0800, true);
-          lv.setUint16(8, 0, true);
-          lv.setUint16(10, 0, true);
-          lv.setUint16(12, 0, true);
-          lv.setUint32(14, crc, true);
-          lv.setUint32(18, size, true);
-          lv.setUint32(22, size, true);
-          lv.setUint16(26, nameBytes.length, true);
-          lv.setUint16(28, 0, true);
-          new Uint8Array(localHeader, 30).set(nameBytes);
-
-          localParts.push(new Uint8Array(localHeader), dataBytes);
-
-          const cdHeader = new ArrayBuffer(46 + nameBytes.length);
-          const cv = new DataView(cdHeader);
-          cv.setUint32(0, 0x02014b50, true);
-          cv.setUint16(4, 20, true);
-          cv.setUint16(6, 20, true);
-          cv.setUint16(8, 0x0800, true);
-          cv.setUint16(10, 0, true);
-          cv.setUint16(12, 0, true);
-          cv.setUint16(14, 0, true);
-          cv.setUint32(16, crc, true);
-          cv.setUint32(20, size, true);
-          cv.setUint32(24, size, true);
-          cv.setUint16(28, nameBytes.length, true);
-          cv.setUint16(30, 0, true);
-          cv.setUint16(32, 0, true);
-          cv.setUint16(34, 0, true);
-          cv.setUint16(36, 0, true);
-          cv.setUint32(38, 0, true);
-          cv.setUint32(42, offset, true);
-          new Uint8Array(cdHeader, 46).set(nameBytes);
-
-          centralParts.push(new Uint8Array(cdHeader));
-          offset += 30 + nameBytes.length + size;
-        });
-
-        const cdSize = centralParts.reduce((acc, part) => acc + part.length, 0);
-        const eocd = new ArrayBuffer(22);
-        const ev = new DataView(eocd);
-        ev.setUint32(0, 0x06054b50, true);
-        ev.setUint16(4, 0, true);
-        ev.setUint16(6, 0, true);
-        ev.setUint16(8, files.length, true);
-        ev.setUint16(10, files.length, true);
-        ev.setUint32(12, cdSize, true);
-        ev.setUint32(16, offset, true);
-        ev.setUint16(20, 0, true);
-
-        return new Blob([...localParts, ...centralParts, new Uint8Array(eocd)], { type: 'application/zip' });
-      };
-
-      const triggerDownload = (blob, filename) => {
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = filename;
-        document.body.appendChild(a);
-        a.click();
-        a.remove();
-        setTimeout(() => URL.revokeObjectURL(url), 1000);
-      };
-
-      const exportProjectZip = () => {
-        const stylesText = (document.getElementById('app-styles')?.textContent || '').trim() + '\n';
-        const scriptText = (document.getElementById('app-script')?.textContent || '').trim() + '\n';
-
-        const docClone = document.documentElement.cloneNode(true);
-        docClone.querySelector('#pinnedGrid').innerHTML = '';
-        docClone.querySelector('#othersGrid').innerHTML = '';
-        docClone.querySelector('#pinnedSection').hidden = true;
-        docClone.querySelector('#othersSection').hidden = true;
-        docClone.querySelector('#emptyState').hidden = true;
-        docClone.querySelector('#searchInput').setAttribute('value', '');
-        docClone.querySelector('#noteModal').classList.remove('open');
-        docClone.querySelector('#settingsModal').classList.remove('open');
-        docClone.querySelector('#toast').classList.remove('show');
-
-        const styleNode = docClone.querySelector('#app-styles');
-        if (styleNode) {
-          const link = document.createElement('link');
-          link.rel = 'stylesheet';
-          link.href = 'styles.css';
-          styleNode.replaceWith(link);
-        }
-
-        const scriptNode = docClone.querySelector('#app-script');
-        if (scriptNode) {
-          const script = document.createElement('script');
-          script.src = 'app.js';
-          script.defer = true;
-          scriptNode.replaceWith(script);
-        }
-
-        const cleanHtml = '<!DOCTYPE html>\n' + docClone.outerHTML + '\n';
-        const zipBlob = buildUncompressedZip([
-          { name: 'index.html', content: cleanHtml },
-          { name: 'styles.css', content: stylesText },
-          { name: 'app.js', content: scriptText }
-        ]);
-        triggerDownload(zipBlob, 'arabic-notes-project.zip');
-        showToast('تم تصدير ملفات المشروع بنجاح');
-      };
-
-      const exportNotesJson = () => {
-        const payload = JSON.stringify({
-          exportedAt: new Date().toISOString(),
-          notes: state.notes,
-          settings: state.settings
-        }, null, 2);
-        triggerDownload(new Blob([payload], { type: 'application/json' }), 'arabic-notes-backup.json');
-        showToast('تم تصدير النسخة الاحتياطية');
-      };
-
-      const importNotesJson = (file) => {
-        if (!file) return;
-        const reader = new FileReader();
-        reader.onload = () => {
-          try {
-            const parsed = JSON.parse(String(reader.result));
-            const incoming = Array.isArray(parsed) ? parsed : parsed.notes;
-            if (!Array.isArray(incoming)) throw new Error('Invalid');
-            state.notes = incoming;
-            if (parsed.settings) {
-              state.settings = { ...DEFAULT_SETTINGS, ...parsed.settings };
-            }
-            persistState();
-            applyThemeAndLayout();
-            renderNotes();
-            showToast('تم استيراد الملاحظات بنجاح');
-          } catch {
-            showToast('ملف النسخة الاحتياطية غير صالح');
-          }
-        };
-        reader.readAsText(file);
-      };
-
-      /* =========================================
-         11. Event Listeners
-      ========================================= */
-      const openSettingsModal = () => {
-        els.settingsModal.classList.add('open');
-        els.settingsModal.setAttribute('aria-hidden', 'false');
-      };
-
-      const closeSettingsModal = () => {
-        els.settingsModal.classList.remove('open');
-        els.settingsModal.setAttribute('aria-hidden', 'true');
-      };
-
-      els.layoutToggleBtn.addEventListener('click', () => {
-        state.settings.layout = state.settings.layout === 'grid' ? 'list' : 'grid';
-        persistState();
-        applyThemeAndLayout();
-      });
-
-      els.themeSettingsBtn.addEventListener('click', openSettingsModal);
-      els.closeSettingsModalBtn.addEventListener('click', closeSettingsModal);
-      els.settingsModal.addEventListener('click', (e) => {
-        if (e.target === els.settingsModal) closeSettingsModal();
-      });
-
-      els.themeModeBtns.forEach((btn) => {
-        btn.addEventListener('click', () => {
-          state.settings.theme = btn.dataset.mode;
-          persistState();
-          applyThemeAndLayout();
-        });
-      });
-
-      els.paletteBtns.forEach((btn) => {
-        btn.addEventListener('click', () => {
-          state.settings.palette = btn.dataset.palette;
-          persistState();
-          applyThemeAndLayout();
-        });
-      });
-
-      els.searchInput.addEventListener('input', (e) => {
-        state.searchQuery = e.target.value;
-        els.clearSearchBtn.hidden = !state.searchQuery;
-        renderNotes();
-      });
-
-      els.clearSearchBtn.addEventListener('click', () => {
-        state.searchQuery = '';
-        els.searchInput.value = '';
-        els.clearSearchBtn.hidden = true;
-        els.searchInput.focus();
-        renderNotes();
-      });
-
-      els.filterChips.forEach((chip) => {
-        chip.addEventListener('click', () => {
-          state.activeFilter = chip.dataset.filter;
-          els.filterChips.forEach((c) => c.classList.toggle('active', c === chip));
-          renderNotes();
-        });
-      });
-
-      // Editor events
-      els.addNoteBtn.addEventListener('click', () => openNoteModal(null));
-      els.closeNoteModalBtn.addEventListener('click', closeNoteModal);
-      els.cancelNoteBtn.addEventListener('click', closeNoteModal);
-      els.saveNoteBtn.addEventListener('click', saveEditorNote);
-      els.noteModal.addEventListener('click', (e) => {
-        if (e.target === els.noteModal) closeNoteModal();
-      });
-
-      els.modalPinBtn.addEventListener('click', () => {
-        state.editor.pinned = !state.editor.pinned;
-        syncEditorUI();
-      });
-
-      els.modalDeleteBtn.addEventListener('click', () => {
-        if (!state.editor.id) return;
-        const targetId = state.editor.id;
-        closeNoteModal();
-        deleteNote(targetId);
-      });
-
-      els.formatTabs.forEach((tab) => {
-        tab.addEventListener('click', () => switchEditorFormat(tab.dataset.format));
-      });
-
-      els.addChecklistItemBtn.addEventListener('click', () => {
-        const nextIdx = state.editor.items.length;
-        state.editor.items.push({ id: uid(), text: '', done: false });
-        renderChecklistEditor(nextIdx);
-      });
-
-      els.colorSwatches.forEach((swatch) => {
-        swatch.addEventListener('click', () => {
-          state.editor.color = swatch.dataset.color;
-          syncEditorUI();
-        });
-      });
-
-      els.toastActionBtn.addEventListener('click', undoDelete);
-
-      // Export / Import
-      els.exportZipBtn.addEventListener('click', exportProjectZip);
-      els.exportJsonBtn.addEventListener('click', exportNotesJson);
-      els.importJsonBtn.addEventListener('click', () => els.importJsonInput.click());
-      els.importJsonInput.addEventListener('change', (e) => {
-        importNotesJson(e.target.files?.[0]);
-        e.target.value = '';
-      });
-
-      // Keyboard Escape support
-      document.addEventListener('keydown', (e) => {
-        if (e.key === 'Escape') {
-          if (els.noteModal.classList.contains('open')) closeNoteModal();
-          if (els.settingsModal.classList.contains('open')) closeSettingsModal();
-        }
-      });
-
-      /* =========================================
-         12. Initialize App
-      ========================================= */
-      applyThemeAndLayout();
-      renderNotes();
-    })();
-  </script>
-  <script>
-    if ('serviceWorker' in navigator) {
-      window.addEventListener('load', () => {
-        navigator.serviceWorker.register('./sw.js').catch(() => {});
-      });
-    }
-  </script>
-</body>
-</html>
+</body></html>
