@@ -25,12 +25,12 @@
           </div>
           <div>
             <h1 class="brand-title">مفكرتي</h1>
-            <div class="brand-count" id="notesCountLabel">ملاحظتان</div>
+            <div class="brand-count" id="notesCountLabel">3 ملاحظات</div>
           </div>
         </div>
 
         <div class="header-actions">
-          <button type="button" class="icon-btn" id="layoutToggleBtn" title="التبديل إلى العرض الشبكي" aria-label="تبديل العرض"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7"></rect><rect x="14" y="3" width="7" height="7"></rect><rect x="14" y="14" width="7" height="7"></rect><rect x="3" y="14" x2="7" height="7"></rect></svg></button>
+          <button type="button" class="icon-btn" id="layoutToggleBtn" title="التبديل إلى العرض الشبكي" aria-label="تبديل العرض"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7"></rect><rect x="14" y="3" width="7" height="7"></rect><rect x="14" y="14" width="7" height="7"></rect><rect x="3" y="14" width="7" height="7"></rect></svg></button>
           <button type="button" class="icon-btn" id="themeSettingsBtn" title="المظهر والإعدادات" aria-label="المظهر والإعدادات">
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
               <circle cx="12" cy="12" r="3"></circle>
@@ -61,6 +61,14 @@
         <button type="button" class="filter-chip" data-filter="text">نص عادي</button>
         <button type="button" class="filter-chip" data-filter="checklist">قائمة مهام</button>
         <button type="button" class="filter-chip" data-filter="color">بطاقة ملونة</button>
+        <select id="categoryFilterSelect" class="filter-chip filter-select" aria-label="تصفية حسب التصنيف">
+          <option value="all">كل التصنيفات</option>
+          <option value="شخصي">شخصي</option>
+          <option value="عمل">عمل</option>
+          <option value="دراسة">دراسة</option>
+          <option value="أفكار">أفكار</option>
+          <option value="مهام">مهام</option>
+        </select>
         <button type="button" class="filter-chip" data-filter="trash" id="trashFilterChip">سلة المحذوفات</button>
       </div>
     </div>
@@ -141,6 +149,35 @@
         </div>
 
         <input type="text" id="noteTitleInput" class="editor-input editor-title-input" placeholder="عنوان الملاحظة (اختياري)">
+
+        <div class="editor-meta-section">
+          <span class="field-label">الأيقونة (اختياري)</span>
+          <div class="emoji-picker-row" id="emojiPickerRow">
+            <button type="button" class="emoji-btn none-btn selected" data-emoji="">بدون</button>
+            <button type="button" class="emoji-btn" data-emoji="📝">📝</button>
+            <button type="button" class="emoji-btn" data-emoji="💡">💡</button>
+            <button type="button" class="emoji-btn" data-emoji="✅">✅</button>
+            <button type="button" class="emoji-btn" data-emoji="⭐">⭐</button>
+            <button type="button" class="emoji-btn" data-emoji="📚">📚</button>
+            <button type="button" class="emoji-btn" data-emoji="💼">💼</button>
+            <button type="button" class="emoji-btn" data-emoji="🛒">🛒</button>
+            <button type="button" class="emoji-btn" data-emoji="❤️">❤️</button>
+            <button type="button" class="emoji-btn" data-emoji="🎯">🎯</button>
+            <button type="button" class="emoji-btn" data-emoji="🧠">🧠</button>
+          </div>
+        </div>
+
+        <div class="editor-meta-section">
+          <span class="field-label">التصنيف (اختياري)</span>
+          <div class="category-chips" id="categoryPickerRow">
+            <button type="button" class="category-chip selected" data-category="">بدون تصنيف</button>
+            <button type="button" class="category-chip" data-category="شخصي">شخصي</button>
+            <button type="button" class="category-chip" data-category="عمل">عمل</button>
+            <button type="button" class="category-chip" data-category="دراسة">دراسة</button>
+            <button type="button" class="category-chip" data-category="أفكار">أفكار</button>
+            <button type="button" class="category-chip" data-category="مهام">مهام</button>
+          </div>
+        </div>
 
         <div id="textEditorWrap">
           <textarea id="noteContentInput" class="editor-input editor-textarea" placeholder="اكتب ملاحظتك هنا..."></textarea>

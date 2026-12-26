@@ -17,6 +17,8 @@
           id: 'seed-1',
           format: 'checklist',
           title: 'مهام اليوم السريعة',
+          icon: '✅',
+          category: 'مهام',
           content: '',
           items: [
             { id: 'i-1', text: 'مراجعة جدول الأعمال الصباحي', done: true },
@@ -31,6 +33,8 @@
           id: 'seed-2',
           format: 'color',
           title: 'فكرة مشروع جديد',
+          icon: '💡',
+          category: 'أفكار',
           content: 'تصميم واجهة عربية بسيطة تركز على سهولة الاستخدام بيد واحدة مع دعم كامل للوضع الليلي.',
           items: [],
           color: 'sky',
@@ -41,6 +45,8 @@
           id: 'seed-3',
           format: 'text',
           title: 'ملاحظة نصية سريعة',
+          icon: '📝',
+          category: 'شخصي',
           content: 'يمكنك تثبيت الملاحظات المهمة في الأعلى، أو التبديل بين العرض الشبكي وعرض القائمة، كما يمكنك تصدير ملفات المشروع كاملة من الإعدادات.',
           items: [],
           color: 'amber',
@@ -128,9 +134,12 @@
         settings: persisted.settings,
         searchQuery: '',
         activeFilter: 'all',
+        activeCategory: 'all',
         editor: {
           id: null,
           format: 'text',
+          icon: '',
+          category: '',
           pinned: false,
           color: 'amber',
           items: []
@@ -157,7 +166,8 @@
         themeSettingsBtn: document.getElementById('themeSettingsBtn'),
         searchInput: document.getElementById('searchInput'),
         clearSearchBtn: document.getElementById('clearSearchBtn'),
-        filterChips: document.querySelectorAll('.filter-chip'),
+        filterChips: document.querySelectorAll('.filter-chip[data-filter]'),
+        categoryFilterSelect: document.getElementById('categoryFilterSelect'),
         trashFilterChip: document.getElementById('trashFilterChip'),
         pinnedSection: document.getElementById('pinnedSection'),
         pinnedGrid: document.getElementById('pinnedGrid'),
@@ -177,6 +187,8 @@
         closeNoteModalBtn: document.getElementById('closeNoteModalBtn'),
         formatTabs: document.querySelectorAll('.format-tab'),
         noteTitleInput: document.getElementById('noteTitleInput'),
+        emojiBtns: document.querySelectorAll('#emojiPickerRow .emoji-btn'),
+        categoryBtns: document.querySelectorAll('#categoryPickerRow .category-chip'),
         textEditorWrap: document.getElementById('textEditorWrap'),
         noteContentInput: document.getElementById('noteContentInput'),
         checklistEditorWrap: document.getElementById('checklistEditorWrap'),
@@ -224,7 +236,7 @@
 
         els.layoutToggleBtn.innerHTML = layout === 'grid'
           ? `<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>`
-          : `<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" x2="7" height="7"/></svg>`;
+          : `<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>`;
         els.layoutToggleBtn.title = layout === 'grid' ? 'التبديل إلى عرض القائمة' : 'التبديل إلى العرض الشبكي';
 
         els.themeModeBtns.forEach((btn) => btn.classList.toggle('active', btn.dataset.mode === theme));
@@ -253,10 +265,23 @@
         const header = document.createElement('div');
         header.className = 'note-card-header';
 
+        const titleWrap = document.createElement('div');
+        titleWrap.className = 'note-card-title-wrap';
+
+        const noteIcon = typeof note.icon === 'string' ? note.icon.trim() : '';
+        if (noteIcon) {
+          const iconEl = document.createElement('span');
+          iconEl.className = 'note-card-icon';
+          iconEl.setAttribute('aria-hidden', 'true');
+          iconEl.textContent = noteIcon;
+          titleWrap.appendChild(iconEl);
+        }
+
         const titleEl = document.createElement('h3');
         titleEl.className = 'note-title';
         titleEl.textContent = (note.title || '').trim() || 'بدون عنوان';
-        header.appendChild(titleEl);
+        titleWrap.appendChild(titleEl);
+        header.appendChild(titleWrap);
 
         if (!inTrash) {
           const pinBtn = document.createElement('button');
@@ -339,6 +364,15 @@
         } else {
           badge.textContent = FORMAT_LABELS[note.format] || 'نص';
         }
+        meta.appendChild(badge);
+
+        const noteCategory = typeof note.category === 'string' ? note.category.trim() : '';
+        if (noteCategory) {
+          const catBadge = document.createElement('span');
+          catBadge.className = 'category-badge';
+          catBadge.textContent = noteCategory;
+          meta.appendChild(catBadge);
+        }
 
         const dateEl = document.createElement('span');
         dateEl.className = 'note-date';
@@ -346,7 +380,7 @@
           ? `حُذفت ${formatRelativeDate(note.deletedAt || note.updatedAt)}`
           : formatRelativeDate(note.updatedAt);
 
-        meta.append(badge, dateEl);
+        meta.appendChild(dateEl);
         footer.appendChild(meta);
 
         if (!inTrash) {
@@ -393,6 +427,7 @@
       const renderNotes = () => {
         const query = normalizeArabic(state.searchQuery.trim());
         const filter = state.activeFilter;
+        const categoryFilter = state.activeCategory;
         const isTrashView = filter === 'trash';
 
         const activeNotes = state.notes.filter((n) => !isNoteDeleted(n));
@@ -404,16 +439,20 @@
         els.trashFilterChip.textContent = trashedNotes.length > 0
           ? `سلة المحذوفات (${trashedNotes.length})`
           : 'سلة المحذوفات';
+        els.categoryFilterSelect.classList.toggle('active', categoryFilter !== 'all');
 
         const sourcePool = isTrashView ? trashedNotes : activeNotes;
 
         const filtered = sourcePool
           .filter((note) => {
             if (!isTrashView && filter !== 'all' && note.format !== filter) return false;
+            const noteCat = typeof note.category === 'string' ? note.category.trim() : '';
+            if (categoryFilter !== 'all' && noteCat !== categoryFilter) return false;
             if (!query) return true;
             const haystacks = [
               note.title || '',
               note.content || '',
+              noteCat,
               ...(note.items || []).map((i) => i.text || '')
             ];
             return haystacks.some((text) => normalizeArabic(text).includes(query));
@@ -616,13 +655,21 @@
       };
 
       const syncEditorUI = () => {
-        const { format, pinned, color, id } = state.editor;
+        const { format, icon, category, pinned, color, id } = state.editor;
         els.noteModalTitle.textContent = id ? 'تعديل الملاحظة' : 'ملاحظة جديدة';
         els.modalDeleteBtn.hidden = !id;
         els.modalPinBtn.classList.toggle('active', pinned);
 
         els.formatTabs.forEach((tab) => {
           tab.classList.toggle('active', tab.dataset.format === format);
+        });
+
+        els.emojiBtns.forEach((btn) => {
+          btn.classList.toggle('selected', btn.dataset.emoji === icon);
+        });
+
+        els.categoryBtns.forEach((btn) => {
+          btn.classList.toggle('selected', btn.dataset.category === category);
         });
 
         const isChecklist = format === 'checklist';
@@ -667,6 +714,8 @@
           state.editor = {
             id: note.id,
             format: note.format,
+            icon: typeof note.icon === 'string' ? note.icon : '',
+            category: typeof note.category === 'string' ? note.category : '',
             pinned: Boolean(note.pinned),
             color: note.color || 'amber',
             items: (note.items || []).map((i) => ({ ...i }))
@@ -683,6 +732,8 @@
           state.editor = {
             id: null,
             format: defaultFormat,
+            icon: '',
+            category: state.activeCategory !== 'all' ? state.activeCategory : '',
             pinned: false,
             color: 'amber',
             items: [{ id: uid(), text: '', done: false }]
@@ -729,6 +780,8 @@
           id: state.editor.id || uid(),
           format,
           title,
+          icon: state.editor.icon || '',
+          category: state.editor.category || '',
           content: format === 'checklist' ? '' : els.noteContentInput.value,
           items: format === 'checklist' ? cleanItems : [],
           color: state.editor.color || 'amber',
@@ -880,6 +933,8 @@
         docClone.querySelector('#othersSection').hidden = true;
         docClone.querySelector('#emptyState').hidden = true;
         docClone.querySelector('#searchInput').setAttribute('value', '');
+        const catSelectClone = docClone.querySelector('#categoryFilterSelect');
+        if (catSelectClone) catSelectClone.classList.remove('active');
         docClone.querySelector('#noteModal').classList.remove('open');
         docClone.querySelector('#settingsModal').classList.remove('open');
         docClone.querySelector('#importChoiceBox').hidden = true;
@@ -941,6 +996,8 @@
           id: String(raw.id),
           format,
           title: typeof raw.title === 'string' ? raw.title : '',
+          icon: typeof raw.icon === 'string' ? raw.icon.trim() : '',
+          category: typeof raw.category === 'string' ? raw.category.trim() : '',
           content: typeof raw.content === 'string' ? raw.content : '',
           items: Array.isArray(raw.items)
             ? raw.items
@@ -966,7 +1023,6 @@
         if (!state.pendingImport) return;
         const { notes: incomingNotes, settings: incomingSettings } = state.pendingImport;
 
-        // Deduplicate within imported file itself
         const seenIncoming = new Set();
         const uniqueIncoming = incomingNotes.filter((note) => {
           if (seenIncoming.has(note.id)) return false;
@@ -1104,6 +1160,11 @@
         });
       });
 
+      els.categoryFilterSelect.addEventListener('change', (e) => {
+        state.activeCategory = e.target.value;
+        renderNotes();
+      });
+
       // Editor events
       els.addNoteBtn.addEventListener('click', () => openNoteModal(null));
       els.closeNoteModalBtn.addEventListener('click', closeNoteModal);
@@ -1127,6 +1188,21 @@
 
       els.formatTabs.forEach((tab) => {
         tab.addEventListener('click', () => switchEditorFormat(tab.dataset.format));
+      });
+
+      els.emojiBtns.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const picked = btn.dataset.emoji;
+          state.editor.icon = state.editor.icon === picked ? '' : picked;
+          syncEditorUI();
+        });
+      });
+
+      els.categoryBtns.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.editor.category = btn.dataset.category;
+          syncEditorUI();
+        });
       });
 
       els.addChecklistItemBtn.addEventListener('click', () => {
