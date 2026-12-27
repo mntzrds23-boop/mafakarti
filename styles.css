@@ -169,13 +169,14 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 12px;
+      gap: 10px;
     }
 
     .brand {
       display: flex;
       align-items: center;
       gap: 10px;
+      min-width: 0;
     }
 
     .brand-logo {
@@ -207,11 +208,36 @@
       display: flex;
       align-items: center;
       gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .review-btn {
+      height: 40px;
+      padding: 0 12px;
+      border-radius: var(--radius-full);
+      background: var(--accent-soft);
+      color: var(--accent);
+      font-size: 0.82rem;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      white-space: nowrap;
+      transition: background-color var(--transition), color var(--transition), transform 0.15s ease;
+    }
+
+    .review-btn:hover {
+      background: var(--accent);
+      color: var(--accent-text);
+    }
+
+    .review-btn:active {
+      transform: scale(0.95);
     }
 
     .icon-btn {
-      width: 42px;
-      height: 42px;
+      width: 40px;
+      height: 40px;
       border-radius: var(--radius-full);
       display: grid;
       place-items: center;
@@ -501,6 +527,23 @@
 
     .view-list .note-body-preview {
       -webkit-line-clamp: 3;
+    }
+
+    .note-mention-link {
+      display: inline;
+      color: var(--accent);
+      background: var(--accent-soft);
+      padding: 0 5px;
+      border-radius: 6px;
+      font-weight: 700;
+      font-size: 0.88em;
+      cursor: pointer;
+      transition: opacity var(--transition);
+    }
+
+    .note-mention-link:hover {
+      opacity: 0.82;
+      text-decoration: underline;
     }
 
     /* Checklist Preview inside Card */
@@ -883,6 +926,52 @@
       min-height: 150px;
       resize: vertical;
       line-height: 1.65;
+    }
+
+    /* @ Mention Autocomplete Dropdown */
+    .text-editor-wrap {
+      position: relative;
+    }
+
+    .mention-dropdown {
+      margin-top: 6px;
+      border: 1px solid var(--border-color);
+      background: var(--bg-surface);
+      border-radius: var(--radius-sm);
+      box-shadow: var(--shadow-card);
+      max-height: 170px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      padding: 4px;
+      gap: 2px;
+    }
+
+    .mention-option {
+      width: 100%;
+      text-align: start;
+      padding: 8px 10px;
+      border-radius: 8px;
+      font-size: 0.88rem;
+      font-weight: 600;
+      color: var(--text-primary);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      transition: background-color var(--transition), color var(--transition);
+    }
+
+    .mention-option:hover,
+    .mention-option.active {
+      background: var(--accent-soft);
+      color: var(--accent);
+    }
+
+    .mention-empty {
+      padding: 8px 10px;
+      font-size: 0.82rem;
+      color: var(--text-muted);
+      text-align: center;
     }
 
     /* Emoji & Category Pickers inside Editor */

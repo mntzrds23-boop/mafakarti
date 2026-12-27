@@ -47,7 +47,7 @@
           title: 'ملاحظة نصية سريعة',
           icon: '📝',
           category: 'شخصي',
-          content: 'يمكنك تثبيت الملاحظات المهمة في الأعلى، أو التبديل بين العرض الشبكي وعرض القائمة، كما يمكنك تصدير ملفات المشروع كاملة من الإعدادات.',
+          content: 'يمكنك ربط هذه الملاحظة مع @فكرة_مشروع_جديد أو كتابة @ داخل المحرر، كما يمكنك تجربة زر «مراجعة اليوم» بالأعلى.',
           items: [],
           color: 'amber',
           pinned: false,
@@ -106,6 +106,9 @@
           .replace(/ة/g, 'ه')
           .replace(/[\u064B-\u065F\u0670]/g, '');
 
+      const toMentionKey = (title = '') =>
+        normalizeArabic(title.trim().replace(/\s+/g, '_'));
+
       const formatRelativeDate = (ts) => {
         try {
           return new Intl.DateTimeFormat('ar-EG', {
@@ -144,6 +147,10 @@
           color: 'amber',
           items: []
         },
+        mention: {
+          items: [],
+          activeIndex: 0
+        },
         lastDeletedId: null,
         pendingImport: null,
         toastTimer: null
@@ -162,6 +169,7 @@
       ========================================= */
       const els = {
         notesCountLabel: document.getElementById('notesCountLabel'),
+        dailyReviewBtn: document.getElementById('dailyReviewBtn'),
         layoutToggleBtn: document.getElementById('layoutToggleBtn'),
         themeSettingsBtn: document.getElementById('themeSettingsBtn'),
         searchInput: document.getElementById('searchInput'),
@@ -191,6 +199,7 @@
         categoryBtns: document.querySelectorAll('#categoryPickerRow .category-chip'),
         textEditorWrap: document.getElementById('textEditorWrap'),
         noteContentInput: document.getElementById('noteContentInput'),
+        mentionDropdown: document.getElementById('mentionDropdown'),
         checklistEditorWrap: document.getElementById('checklistEditorWrap'),
         checklistItemsContainer: document.getElementById('checklistItemsContainer'),
         addChecklistItemBtn: document.getElementById('addChecklistItemBtn'),
@@ -244,7 +253,7 @@
       };
 
       /* =========================================
-         6. Notes Rendering
+         6. Notes Rendering & Safe @Mention Links
       ========================================= */
       const createSvgIcon = (pathMarkup, size = 16) => {
         const span = document.createElement('span');
@@ -253,7 +262,70 @@
         return span.firstElementChild;
       };
 
-      const buildNoteCard = (note, inTrash = false) => {
+      const buildMentionLookup = () => {
+        const map = new Map();
+        state.notes.forEach((n) => {
+          if (isNoteDeleted(n)) return;
+          const title = (n.title || '').trim();
+          if (!title) return;
+          const key = toMentionKey(title);
+          if (key && !map.has(key)) {
+            map.set(key, n);
+          }
+        });
+        return map;
+      };
+
+      const renderSafeTextWithMentions = (targetEl, text, mentionLookup, clickable = true) => {
+        const pattern = /(^|\s)(@[^\s@]+)/g;
+        let lastIndex = 0;
+        let match;
+
+        while ((match = pattern.exec(text)) !== null) {
+          if (match.index > lastIndex) {
+            targetEl.appendChild(document.createTextNode(text.slice(lastIndex, match.index)));
+          }
+          if (match[1]) {
+            targetEl.appendChild(document.createTextNode(match[1]));
+          }
+
+          const fullToken = match[2];
+          const rawBody = fullToken.slice(1);
+          const trimmedBody = rawBody.replace(/[.,،؛:!?()[\]{}"']+$/g, '');
+          const trailingPunct = rawBody.slice(trimmedBody.length);
+
+          const linkedNote =
+            mentionLookup.get(normalizeArabic(rawBody)) ||
+            (trimmedBody ? mentionLookup.get(normalizeArabic(trimmedBody)) : null);
+
+          if (linkedNote && clickable) {
+            const mentionBtn = document.createElement('button');
+            mentionBtn.type = 'button';
+            mentionBtn.className = 'note-mention-link';
+            const displayToken = mentionLookup.has(normalizeArabic(rawBody)) ? fullToken : `@${trimmedBody}`;
+            mentionBtn.textContent = displayToken;
+            mentionBtn.title = `فتح: ${(linkedNote.title || '').trim()}`;
+            mentionBtn.addEventListener('click', (e) => {
+              e.stopPropagation();
+              openNoteModal(linkedNote.id);
+            });
+            targetEl.appendChild(mentionBtn);
+            if (!mentionLookup.has(normalizeArabic(rawBody)) && trailingPunct) {
+              targetEl.appendChild(document.createTextNode(trailingPunct));
+            }
+          } else {
+            targetEl.appendChild(document.createTextNode(fullToken));
+          }
+
+          lastIndex = pattern.lastIndex;
+        }
+
+        if (lastIndex < text.length) {
+          targetEl.appendChild(document.createTextNode(text.slice(lastIndex)));
+        }
+      };
+
+      const buildNoteCard = (note, inTrash = false, mentionLookup = new Map()) => {
         const card = document.createElement('article');
         card.className = `note-card${inTrash ? ' trashed-card' : ''}`;
         card.dataset.id = note.id;
@@ -344,7 +416,7 @@
         } else if (note.content && note.content.trim()) {
           const body = document.createElement('p');
           body.className = 'note-body-preview';
-          body.textContent = note.content;
+          renderSafeTextWithMentions(body, note.content, mentionLookup, !inTrash);
           card.appendChild(body);
         }
 
@@ -432,6 +504,7 @@
 
         const activeNotes = state.notes.filter((n) => !isNoteDeleted(n));
         const trashedNotes = state.notes.filter((n) => isNoteDeleted(n));
+        const mentionLookup = buildMentionLookup();
 
         // Update counts
         const activeCount = activeNotes.length;
@@ -470,13 +543,13 @@
           els.othersSection.hidden = filtered.length === 0;
           els.othersHeading.hidden = false;
           els.othersHeading.textContent = 'سلة المحذوفات';
-          filtered.forEach((n) => els.othersGrid.appendChild(buildNoteCard(n, true)));
+          filtered.forEach((n) => els.othersGrid.appendChild(buildNoteCard(n, true, mentionLookup)));
         } else {
           const pinned = filtered.filter((n) => n.pinned);
           const others = filtered.filter((n) => !n.pinned);
 
-          pinned.forEach((n) => els.pinnedGrid.appendChild(buildNoteCard(n, false)));
-          others.forEach((n) => els.othersGrid.appendChild(buildNoteCard(n, false)));
+          pinned.forEach((n) => els.pinnedGrid.appendChild(buildNoteCard(n, false, mentionLookup)));
+          others.forEach((n) => els.othersGrid.appendChild(buildNoteCard(n, false, mentionLookup)));
 
           els.pinnedSection.hidden = pinned.length === 0;
           els.othersSection.hidden = others.length === 0;
@@ -502,7 +575,7 @@
       };
 
       /* =========================================
-         7. Note Actions (CRUD, Pin, Trash)
+         7. Note Actions (CRUD, Pin, Trash, Daily Review)
       ========================================= */
       const togglePinNote = (id) => {
         const note = state.notes.find((n) => n.id === id && !isNoteDeleted(n));
@@ -572,6 +645,16 @@
         hideToast();
       };
 
+      const openDailyReview = () => {
+        const activeNotes = state.notes.filter((n) => !isNoteDeleted(n));
+        if (activeNotes.length === 0) {
+          showToast('لا توجد ملاحظات للمراجعة حالياً');
+          return;
+        }
+        const randomNote = activeNotes[Math.floor(Math.random() * activeNotes.length)];
+        openNoteModal(randomNote.id);
+      };
+
       /* =========================================
          8. Toast Controller
       ========================================= */
@@ -589,8 +672,108 @@
       };
 
       /* =========================================
-         9. Note Editor Modal Controller
+         9. @Mention Autocomplete & Note Editor Modal
       ========================================= */
+      const getMentionMatch = (textarea) => {
+        const pos = textarea.selectionStart;
+        if (typeof pos !== 'number') return null;
+        const beforeCursor = textarea.value.slice(0, pos);
+        const match = beforeCursor.match(/(?:^|\s)@([^\s@\n]*)$/);
+        if (!match) return null;
+        const query = match[1];
+        const atIndex = pos - query.length - 1;
+        return { atIndex, cursorPos: pos, query };
+      };
+
+      const hideMentionDropdown = () => {
+        els.mentionDropdown.hidden = true;
+        els.mentionDropdown.innerHTML = '';
+        state.mention.items = [];
+        state.mention.activeIndex = 0;
+      };
+
+      const insertMention = (noteTitle) => {
+        const match = getMentionMatch(els.noteContentInput);
+        if (!match) {
+          hideMentionDropdown();
+          return;
+        }
+        const cleanTitle = (noteTitle || '').trim().replace(/\s+/g, '_') || 'بدون_عنوان';
+        const insertion = `@${cleanTitle} `;
+        const val = els.noteContentInput.value;
+        const nextVal = val.slice(0, match.atIndex) + insertion + val.slice(match.cursorPos);
+        const nextCursor = match.atIndex + insertion.length;
+
+        els.noteContentInput.value = nextVal;
+        els.noteContentInput.focus();
+        els.noteContentInput.setSelectionRange(nextCursor, nextCursor);
+        hideMentionDropdown();
+      };
+
+      const renderMentionDropdown = () => {
+        if (state.editor.format === 'checklist') {
+          hideMentionDropdown();
+          return;
+        }
+
+        const match = getMentionMatch(els.noteContentInput);
+        if (!match) {
+          hideMentionDropdown();
+          return;
+        }
+
+        const normQuery = normalizeArabic(match.query.replace(/_/g, ' '));
+        const candidates = state.notes.filter((n) => {
+          if (isNoteDeleted(n) || n.id === state.editor.id) return false;
+          const title = (n.title || '').trim();
+          if (!title) return false;
+          if (!normQuery) return true;
+          return normalizeArabic(title).includes(normQuery);
+        });
+
+        state.mention.items = candidates;
+        if (state.mention.activeIndex >= candidates.length) {
+          state.mention.activeIndex = 0;
+        }
+
+        els.mentionDropdown.innerHTML = '';
+
+        if (candidates.length === 0) {
+          const emptyEl = document.createElement('div');
+          emptyEl.className = 'mention-empty';
+          emptyEl.textContent = 'لا توجد ملاحظات أخرى مطابقة لربطها';
+          els.mentionDropdown.appendChild(emptyEl);
+          els.mentionDropdown.hidden = false;
+          return;
+        }
+
+        candidates.forEach((note, idx) => {
+          const optionBtn = document.createElement('button');
+          optionBtn.type = 'button';
+          optionBtn.className = `mention-option${idx === state.mention.activeIndex ? ' active' : ''}`;
+          optionBtn.setAttribute('role', 'option');
+
+          if (note.icon) {
+            const iconSpan = document.createElement('span');
+            iconSpan.textContent = note.icon;
+            optionBtn.appendChild(iconSpan);
+          }
+
+          const titleSpan = document.createElement('span');
+          titleSpan.textContent = note.title.trim();
+          optionBtn.appendChild(titleSpan);
+
+          optionBtn.addEventListener('mousedown', (e) => {
+            e.preventDefault();
+            insertMention(note.title);
+          });
+
+          els.mentionDropdown.appendChild(optionBtn);
+        });
+
+        els.mentionDropdown.hidden = false;
+      };
+
       const renderChecklistEditor = (focusIndex = -1) => {
         els.checklistItemsContainer.innerHTML = '';
         state.editor.items.forEach((item, index) => {
@@ -676,6 +859,7 @@
         els.textEditorWrap.hidden = isChecklist;
         els.checklistEditorWrap.hidden = !isChecklist;
         els.colorPickerWrap.hidden = format !== 'color';
+        if (isChecklist) hideMentionDropdown();
 
         els.colorSwatches.forEach((swatch) => {
           swatch.classList.toggle('selected', swatch.dataset.color === color);
@@ -708,6 +892,7 @@
       };
 
       const openNoteModal = (noteId = null) => {
+        hideMentionDropdown();
         if (noteId) {
           const note = state.notes.find((n) => n.id === noteId && !isNoteDeleted(n));
           if (!note) return;
@@ -752,6 +937,7 @@
       };
 
       const closeNoteModal = () => {
+        hideMentionDropdown();
         els.noteModal.classList.remove('open');
         els.noteModal.setAttribute('aria-hidden', 'true');
       };
@@ -935,6 +1121,11 @@
         docClone.querySelector('#searchInput').setAttribute('value', '');
         const catSelectClone = docClone.querySelector('#categoryFilterSelect');
         if (catSelectClone) catSelectClone.classList.remove('active');
+        const mentionClone = docClone.querySelector('#mentionDropdown');
+        if (mentionClone) {
+          mentionClone.hidden = true;
+          mentionClone.innerHTML = '';
+        }
         docClone.querySelector('#noteModal').classList.remove('open');
         docClone.querySelector('#settingsModal').classList.remove('open');
         docClone.querySelector('#importChoiceBox').hidden = true;
@@ -1110,6 +1301,8 @@
         els.settingsModal.setAttribute('aria-hidden', 'true');
       };
 
+      els.dailyReviewBtn.addEventListener('click', openDailyReview);
+
       els.layoutToggleBtn.addEventListener('click', () => {
         state.settings.layout = state.settings.layout === 'grid' ? 'list' : 'grid';
         persistState();
@@ -1174,6 +1367,34 @@
         if (e.target === els.noteModal) closeNoteModal();
       });
 
+      // @Mention autocomplete events
+      els.noteContentInput.addEventListener('input', renderMentionDropdown);
+      els.noteContentInput.addEventListener('click', renderMentionDropdown);
+      els.noteContentInput.addEventListener('blur', () => {
+        setTimeout(hideMentionDropdown, 140);
+      });
+      els.noteContentInput.addEventListener('keydown', (e) => {
+        if (els.mentionDropdown.hidden || state.mention.items.length === 0) return;
+
+        if (e.key === 'ArrowDown') {
+          e.preventDefault();
+          state.mention.activeIndex = (state.mention.activeIndex + 1) % state.mention.items.length;
+          renderMentionDropdown();
+        } else if (e.key === 'ArrowUp') {
+          e.preventDefault();
+          state.mention.activeIndex = (state.mention.activeIndex - 1 + state.mention.items.length) % state.mention.items.length;
+          renderMentionDropdown();
+        } else if (e.key === 'Enter') {
+          e.preventDefault();
+          const chosen = state.mention.items[state.mention.activeIndex];
+          if (chosen) insertMention(chosen.title);
+        } else if (e.key === 'Escape') {
+          e.preventDefault();
+          e.stopPropagation();
+          hideMentionDropdown();
+        }
+      });
+
       els.modalPinBtn.addEventListener('click', () => {
         state.editor.pinned = !state.editor.pinned;
         syncEditorUI();
@@ -1235,6 +1456,10 @@
       // Keyboard Escape support
       document.addEventListener('keydown', (e) => {
         if (e.key === 'Escape') {
+          if (!els.mentionDropdown.hidden) {
+            hideMentionDropdown();
+            return;
+          }
           if (els.noteModal.classList.contains('open')) closeNoteModal();
           if (els.settingsModal.classList.contains('open')) closeSettingsModal();
         }

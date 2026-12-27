@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="ar" dir="rtl" data-theme="light" data-palette="indigo"><head>
+<html lang="ar" dir="rtl" data-theme="dark" data-palette="indigo"><head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <title>مفكرتي — تطبيق الملاحظات</title>
@@ -30,6 +30,12 @@
         </div>
 
         <div class="header-actions">
+          <button type="button" class="review-btn" id="dailyReviewBtn" title="اختيار ملاحظة عشوائية للمراجعة">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon>
+            </svg>
+            <span>مراجعة اليوم</span>
+          </button>
           <button type="button" class="icon-btn" id="layoutToggleBtn" title="التبديل إلى العرض الشبكي" aria-label="تبديل العرض"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7"></rect><rect x="14" y="3" width="7" height="7"></rect><rect x="14" y="14" width="7" height="7"></rect><rect x="3" y="14" width="7" height="7"></rect></svg></button>
           <button type="button" class="icon-btn" id="themeSettingsBtn" title="المظهر والإعدادات" aria-label="المظهر والإعدادات">
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -179,8 +185,9 @@
           </div>
         </div>
 
-        <div id="textEditorWrap">
-          <textarea id="noteContentInput" class="editor-input editor-textarea" placeholder="اكتب ملاحظتك هنا..."></textarea>
+        <div id="textEditorWrap" class="text-editor-wrap">
+          <textarea id="noteContentInput" class="editor-input editor-textarea" placeholder="اكتب ملاحظتك هنا... (استخدم @ لربط ملاحظة أخرى)"></textarea>
+          <div class="mention-dropdown" id="mentionDropdown" role="listbox" aria-label="ربط بملاحظة" hidden=""></div>
         </div>
 
         <div id="checklistEditorWrap" hidden="">
@@ -231,7 +238,7 @@
         <div class="settings-group">
           <span class="field-label">الوضع</span>
           <div class="segmented-2">
-            <button type="button" class="choice-card theme-mode-btn active" data-mode="light">
+            <button type="button" class="choice-card theme-mode-btn" data-mode="light">
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                 <circle cx="12" cy="12" r="5"></circle>
                 <line x1="12" y1="1" x2="12" y2="3"></line><line x1="12" y1="21" x2="12" y2="23"></line>
@@ -241,7 +248,7 @@
               </svg>
               فاتح
             </button>
-            <button type="button" class="choice-card theme-mode-btn" data-mode="dark">
+            <button type="button" class="choice-card theme-mode-btn active" data-mode="dark">
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                 <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
               </svg>
