@@ -138,6 +138,7 @@
         searchQuery: '',
         activeFilter: 'all',
         activeCategory: 'all',
+        readingNoteId: null,
         editor: {
           id: null,
           format: 'text',
@@ -168,6 +169,7 @@
          4. DOM References
       ========================================= */
       const els = {
+        themeColorMeta: document.getElementById('themeColorMeta') || document.querySelector('meta[name="theme-color"]'),
         notesCountLabel: document.getElementById('notesCountLabel'),
         dailyReviewBtn: document.getElementById('dailyReviewBtn'),
         layoutToggleBtn: document.getElementById('layoutToggleBtn'),
@@ -186,6 +188,19 @@
         emptyTitle: document.getElementById('emptyTitle'),
         emptyDesc: document.getElementById('emptyDesc'),
         addNoteBtn: document.getElementById('addNoteBtn'),
+
+        // Read Modal
+        readModal: document.getElementById('readModal'),
+        readPinBtn: document.getElementById('readPinBtn'),
+        readDeleteBtn: document.getElementById('readDeleteBtn'),
+        closeReadModalBtn: document.getElementById('closeReadModalBtn'),
+        readModalBody: document.getElementById('readModalBody'),
+        readNoteIcon: document.getElementById('readNoteIcon'),
+        readNoteTitle: document.getElementById('readNoteTitle'),
+        readMetaRow: document.getElementById('readMetaRow'),
+        readNoteContent: document.getElementById('readNoteContent'),
+        readFooterCloseBtn: document.getElementById('readFooterCloseBtn'),
+        readEditBtn: document.getElementById('readEditBtn'),
 
         // Note Modal
         noteModal: document.getElementById('noteModal'),
@@ -237,6 +252,10 @@
         const { theme, palette, layout } = state.settings;
         document.documentElement.setAttribute('data-theme', theme);
         document.documentElement.setAttribute('data-palette', palette);
+
+        if (els.themeColorMeta) {
+          els.themeColorMeta.setAttribute('content', theme === 'dark' ? '#0f1117' : '#f4f6fa');
+        }
 
         [els.pinnedGrid, els.othersGrid].forEach((grid) => {
           grid.classList.toggle('view-grid', layout === 'grid');
@@ -307,7 +326,7 @@
             mentionBtn.title = `فتح: ${(linkedNote.title || '').trim()}`;
             mentionBtn.addEventListener('click', (e) => {
               e.stopPropagation();
-              openNoteModal(linkedNote.id);
+              openReadModal(linkedNote.id);
             });
             targetEl.appendChild(mentionBtn);
             if (!mentionLookup.has(normalizeArabic(rawBody)) && trailingPunct) {
@@ -467,7 +486,7 @@
             deleteNote(note.id);
           });
           footer.appendChild(delBtn);
-          card.addEventListener('click', () => openNoteModal(note.id));
+          card.addEventListener('click', () => openReadModal(note.id));
         }
 
         card.appendChild(footer);
@@ -652,7 +671,159 @@
           return;
         }
         const randomNote = activeNotes[Math.floor(Math.random() * activeNotes.length)];
-        openNoteModal(randomNote.id);
+        openReadModal(randomNote.id);
+      };
+
+      /* =========================================
+         7b. Reading Mode Controller
+      ========================================= */
+      const COLOR_LABELS = {
+        amber: 'كهرماني',
+        emerald: 'زمردي',
+        sky: 'سماوي',
+        rose: 'وردي',
+        violet: 'بنفسجي',
+        peach: 'خوخي'
+      };
+
+      const toggleReadChecklistItem = (noteId, itemId) => {
+        const note = state.notes.find((n) => n.id === noteId && !isNoteDeleted(n));
+        if (!note || !Array.isArray(note.items)) return;
+        const item = note.items.find((i) => i.id === itemId);
+        if (!item) return;
+        item.done = !item.done;
+        note.updatedAt = Date.now();
+        persistState();
+        renderNotes();
+        if (state.readingNoteId === note.id) {
+          renderReadModalContent(note);
+        }
+      };
+
+      const renderReadModalContent = (note) => {
+        if (!note) return;
+
+        els.readPinBtn.classList.toggle('active', Boolean(note.pinned));
+        els.readPinBtn.title = note.pinned ? 'إلغاء التثبيت' : 'تثبيت الملاحظة';
+        els.readPinBtn.setAttribute('aria-label', els.readPinBtn.title);
+
+        const noteIcon = typeof note.icon === 'string' ? note.icon.trim() : '';
+        if (noteIcon) {
+          els.readNoteIcon.textContent = noteIcon;
+          els.readNoteIcon.hidden = false;
+        } else {
+          els.readNoteIcon.textContent = '';
+          els.readNoteIcon.hidden = true;
+        }
+
+        const trimmedTitle = (note.title || '').trim();
+        els.readNoteTitle.textContent = trimmedTitle || 'بدون عنوان';
+        els.readNoteTitle.classList.toggle('untitled', !trimmedTitle);
+
+        // Light metadata tags
+        els.readMetaRow.innerHTML = '';
+
+        const formatTag = document.createElement('span');
+        formatTag.className = 'read-tag';
+        if (note.format === 'checklist') {
+          const items = Array.isArray(note.items) ? note.items : [];
+          const doneCount = items.filter((i) => i.done).length;
+          formatTag.textContent = `قائمة مهام ${doneCount}/${items.length}`;
+        } else if (note.format === 'color') {
+          const dot = document.createElement('span');
+          dot.className = 'read-color-dot';
+          dot.dataset.color = note.color || 'amber';
+          formatTag.appendChild(dot);
+          formatTag.appendChild(document.createTextNode(`بطاقة ${COLOR_LABELS[note.color] || 'ملونة'}`));
+        } else {
+          formatTag.textContent = 'نص عادي';
+        }
+        els.readMetaRow.appendChild(formatTag);
+
+        const noteCategory = typeof note.category === 'string' ? note.category.trim() : '';
+        if (noteCategory) {
+          const catTag = document.createElement('span');
+          catTag.className = 'read-tag read-tag-category';
+          catTag.textContent = noteCategory;
+          els.readMetaRow.appendChild(catTag);
+        }
+
+        const dateTag = document.createElement('span');
+        dateTag.className = 'read-tag read-tag-date';
+        dateTag.textContent = `حُدّثت ${formatRelativeDate(note.updatedAt)}`;
+        els.readMetaRow.appendChild(dateTag);
+
+        // Full content
+        els.readNoteContent.innerHTML = '';
+        const mentionLookup = buildMentionLookup();
+
+        if (note.format === 'checklist') {
+          const items = Array.isArray(note.items) ? note.items : [];
+          if (items.length === 0) {
+            const empty = document.createElement('p');
+            empty.className = 'read-empty-content';
+            empty.textContent = 'لا توجد مهام في هذه القائمة.';
+            els.readNoteContent.appendChild(empty);
+            return;
+          }
+
+          const list = document.createElement('ul');
+          list.className = 'read-checklist';
+
+          items.forEach((item) => {
+            const li = document.createElement('li');
+            li.className = `read-check-item${item.done ? ' done' : ''}`;
+
+            const box = document.createElement('button');
+            box.type = 'button';
+            box.className = 'read-check-box';
+            box.setAttribute('aria-label', item.done ? 'إلغاء الإنجاز' : 'تحديد كمكتمل');
+            if (item.done) {
+              box.appendChild(createSvgIcon('<polyline points="20 6 9 17 4 12"/>', 14));
+            }
+
+            const textSpan = document.createElement('span');
+            textSpan.className = 'read-check-text';
+            renderSafeTextWithMentions(textSpan, item.text || '', mentionLookup, true);
+
+            li.addEventListener('click', () => {
+              toggleReadChecklistItem(note.id, item.id);
+            });
+
+            li.append(box, textSpan);
+            list.appendChild(li);
+          });
+
+          els.readNoteContent.appendChild(list);
+        } else if (note.content && note.content.trim()) {
+          const bodyEl = document.createElement('div');
+          bodyEl.className = 'read-text-body';
+          renderSafeTextWithMentions(bodyEl, note.content, mentionLookup, true);
+          els.readNoteContent.appendChild(bodyEl);
+        } else {
+          const empty = document.createElement('p');
+          empty.className = 'read-empty-content';
+          empty.textContent = 'لا يوجد محتوى نصي في هذه الملاحظة.';
+          els.readNoteContent.appendChild(empty);
+        }
+      };
+
+      const openReadModal = (noteId) => {
+        const note = state.notes.find((n) => n.id === noteId && !isNoteDeleted(n));
+        if (!note) return;
+        state.readingNoteId = note.id;
+        renderReadModalContent(note);
+        els.readModal.classList.add('open');
+        els.readModal.setAttribute('aria-hidden', 'false');
+        if (els.readModalBody) {
+          els.readModalBody.scrollTop = 0;
+        }
+      };
+
+      const closeReadModal = () => {
+        els.readModal.classList.remove('open');
+        els.readModal.setAttribute('aria-hidden', 'true');
+        state.readingNoteId = null;
       };
 
       /* =========================================
@@ -931,9 +1102,13 @@
           renderChecklistEditor();
         }
         syncEditorUI();
+        const editorBody = els.noteModal.querySelector('.modal-body');
+        if (editorBody) editorBody.scrollTop = 0;
         els.noteModal.classList.add('open');
         els.noteModal.setAttribute('aria-hidden', 'false');
-        requestAnimationFrame(() => els.noteTitleInput.focus());
+        if (!noteId && !window.matchMedia('(pointer: coarse)').matches) {
+          requestAnimationFrame(() => els.noteTitleInput.focus());
+        }
       };
 
       const closeNoteModal = () => {
@@ -1108,9 +1283,28 @@
         setTimeout(() => URL.revokeObjectURL(url), 1000);
       };
 
-      const exportProjectZip = () => {
-        const stylesText = (document.getElementById('app-styles')?.textContent || '').trim() + '\n';
-        const scriptText = (document.getElementById('app-script')?.textContent || '').trim() + '\n';
+      const exportProjectZip = async () => {
+        let stylesText = (document.getElementById('app-styles')?.textContent || '').trim();
+        let scriptText = (document.getElementById('app-script')?.textContent || '').trim();
+
+        if (!stylesText) {
+          try {
+            const res = await fetch('styles.css');
+            if (res.ok) stylesText = (await res.text()).trim();
+          } catch {
+            /* Ignore fetch errors in offline/file contexts */
+          }
+        }
+        if (!scriptText) {
+          try {
+            const res = await fetch('app.js');
+            if (res.ok) scriptText = (await res.text()).trim();
+          } catch {
+            /* Ignore fetch errors in offline/file contexts */
+          }
+        }
+        stylesText += '\n';
+        scriptText += '\n';
 
         const docClone = document.documentElement.cloneNode(true);
         docClone.querySelector('#pinnedGrid').innerHTML = '';
@@ -1126,8 +1320,21 @@
           mentionClone.hidden = true;
           mentionClone.innerHTML = '';
         }
-        docClone.querySelector('#noteModal').classList.remove('open');
-        docClone.querySelector('#settingsModal').classList.remove('open');
+        const readModalClone = docClone.querySelector('#readModal');
+        if (readModalClone) {
+          readModalClone.classList.remove('open');
+          readModalClone.setAttribute('aria-hidden', 'true');
+        }
+        const noteModalClone = docClone.querySelector('#noteModal');
+        if (noteModalClone) {
+          noteModalClone.classList.remove('open');
+          noteModalClone.setAttribute('aria-hidden', 'true');
+        }
+        const settingsModalClone = docClone.querySelector('#settingsModal');
+        if (settingsModalClone) {
+          settingsModalClone.classList.remove('open');
+          settingsModalClone.setAttribute('aria-hidden', 'true');
+        }
         docClone.querySelector('#importChoiceBox').hidden = true;
         docClone.querySelector('#backupStatus').hidden = true;
         docClone.querySelector('#toast').classList.remove('show');
@@ -1358,6 +1565,31 @@
         renderNotes();
       });
 
+      // Reading Mode events
+      els.closeReadModalBtn.addEventListener('click', closeReadModal);
+      els.readFooterCloseBtn.addEventListener('click', closeReadModal);
+      els.readModal.addEventListener('click', (e) => {
+        if (e.target === els.readModal) closeReadModal();
+      });
+      els.readPinBtn.addEventListener('click', () => {
+        if (!state.readingNoteId) return;
+        togglePinNote(state.readingNoteId);
+        const note = state.notes.find((n) => n.id === state.readingNoteId && !isNoteDeleted(n));
+        if (note) renderReadModalContent(note);
+      });
+      els.readDeleteBtn.addEventListener('click', () => {
+        if (!state.readingNoteId) return;
+        const targetId = state.readingNoteId;
+        closeReadModal();
+        deleteNote(targetId);
+      });
+      els.readEditBtn.addEventListener('click', () => {
+        if (!state.readingNoteId) return;
+        const targetId = state.readingNoteId;
+        closeReadModal();
+        openNoteModal(targetId);
+      });
+
       // Editor events
       els.addNoteBtn.addEventListener('click', () => openNoteModal(null));
       els.closeNoteModalBtn.addEventListener('click', closeNoteModal);
@@ -1460,6 +1692,7 @@
             hideMentionDropdown();
             return;
           }
+          if (els.readModal.classList.contains('open')) closeReadModal();
           if (els.noteModal.classList.contains('open')) closeNoteModal();
           if (els.settingsModal.classList.contains('open')) closeSettingsModal();
         }

@@ -2,6 +2,7 @@
 <html lang="ar" dir="rtl" data-theme="dark" data-palette="indigo"><head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" id="themeColorMeta" content="#0f1117">
   <title>مفكرتي — تطبيق الملاحظات</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="">
@@ -30,11 +31,10 @@
         </div>
 
         <div class="header-actions">
-          <button type="button" class="review-btn" id="dailyReviewBtn" title="اختيار ملاحظة عشوائية للمراجعة">
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <button type="button" class="icon-btn" id="dailyReviewBtn" title="مراجعة اليوم — اختيار ملاحظة عشوائية" aria-label="مراجعة اليوم">
+            <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon>
             </svg>
-            <span>مراجعة اليوم</span>
           </button>
           <button type="button" class="icon-btn" id="layoutToggleBtn" title="التبديل إلى العرض الشبكي" aria-label="تبديل العرض"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7"></rect><rect x="14" y="3" width="7" height="7"></rect><rect x="14" y="14" width="7" height="7"></rect><rect x="3" y="14" width="7" height="7"></rect></svg></button>
           <button type="button" class="icon-btn" id="themeSettingsBtn" title="المظهر والإعدادات" aria-label="المظهر والإعدادات">
@@ -117,6 +117,59 @@
     </svg>
     <span>ملاحظة جديدة</span>
   </button>
+
+  <!-- Note Reading Modal -->
+  <div class="modal-overlay" id="readModal" aria-hidden="true" role="dialog" aria-modal="true" aria-labelledby="readNoteTitle">
+    <div class="modal-sheet read-modal-sheet">
+      <div class="modal-header read-modal-header">
+        <span class="read-mode-label">عرض الملاحظة</span>
+        <div class="modal-header-actions">
+          <button type="button" class="icon-btn" id="readPinBtn" title="تثبيت الملاحظة" aria-label="تثبيت الملاحظة">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor">
+              <path d="M16 12V4h1V2H7v2h1v8l-2 2v2h5v6l1 1 1-1v-6h5v-2l-2-2z"></path>
+            </svg>
+          </button>
+          <button type="button" class="icon-btn" id="readDeleteBtn" title="نقل إلى سلة المحذوفات" aria-label="نقل إلى سلة المحذوفات">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="3 6 5 6 21 6"></polyline>
+              <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"></path>
+              <path d="M10 11v6"></path>
+              <path d="M14 11v6"></path>
+              <path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"></path>
+            </svg>
+          </button>
+          <button type="button" class="icon-btn" id="closeReadModalBtn" title="إغلاق" aria-label="إغلاق">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <line x1="18" y1="6" x2="6" y2="18"></line>
+              <line x1="6" y1="6" x2="18" y2="18"></line>
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <div class="modal-body read-modal-body" id="readModalBody">
+        <div class="read-title-row">
+          <span class="read-note-icon" id="readNoteIcon" aria-hidden="true" hidden=""></span>
+          <h2 class="read-note-title" id="readNoteTitle"></h2>
+        </div>
+
+        <div class="read-meta-row" id="readMetaRow"></div>
+
+        <div class="read-note-content" id="readNoteContent"></div>
+      </div>
+
+      <div class="modal-footer read-modal-footer">
+        <button type="button" class="btn btn-secondary" id="readFooterCloseBtn">إغلاق</button>
+        <button type="button" class="btn btn-primary" id="readEditBtn">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M12 20h9"></path>
+            <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path>
+          </svg>
+          <span>تعديل</span>
+        </button>
+      </div>
+    </div>
+  </div>
 
   <!-- Note Editor Modal -->
   <div class="modal-overlay" id="noteModal" aria-hidden="true" role="dialog" aria-modal="true" aria-labelledby="noteModalTitle">
@@ -222,7 +275,7 @@
   </div>
 
   <!-- Theme & Export Modal -->
-  <div class="modal-overlay" id="settingsModal" aria-hidden="false" role="dialog" aria-modal="true" aria-labelledby="settingsModalTitle">
+  <div class="modal-overlay" id="settingsModal" aria-hidden="true" role="dialog" aria-modal="true" aria-labelledby="settingsModalTitle">
     <div class="modal-sheet">
       <div class="modal-header">
         <h2 class="modal-title" id="settingsModalTitle">المظهر وإعدادات المشروع</h2>
