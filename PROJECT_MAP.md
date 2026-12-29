@@ -8,22 +8,24 @@
   - الوسم `<meta name="theme-color" id="themeColorMeta">` لمطابقة لون شريط النظام مع خلفية التطبيق (`--bg-app`).
   - الشريط العلوي (`.app-header`): شعار وعنوان «مفكرتي» مع عداد الملاحظات، أزرار دائرية متناسقة (`#dailyReviewBtn` لمراجعة اليوم، `#layoutToggleBtn` لتبديل العرض، `#themeSettingsBtn` للمظهر والإعدادات)، شريط البحث (`#searchInput`)، وشريط الفلاتر (`.filter-bar`) وتصفية التصنيفات (`#categoryFilterSelect`) وسلة المحذوفات (`#trashFilterChip`).
   - مساحة العمل (`<main class="app-main">`): قسم الملاحظات المثبتة (`#pinnedSection`) والأخرى (`#othersSection`) والحالة الفارغة (`#emptyState`) وزر الإضافة العائم (`#addNoteBtn`).
-  - نافذة **وضع القراءة** (`#readModal`): لعرض الملاحظات الموجودة بشكل مريح ونظيف (العنوان الكبير، الأيقونة، وسوم النوع والتصنيف والتحديث، النص الكامل مع روابط `@` القابلة للنقر، أو قائمة المهام التفاعلية، مع أزرار التثبيت والحذف وزر «تعديل» للانتقال إلى المحرر).
+  - نافذة **وضع القراءة الأول (البطاقة)** (`#readModal`): لعرض الملاحظات الموجودة بشكل مريح ونظيف (العنوان الكبير، الأيقونة، وسوم النوع والتصنيف والتحديث، النص الكامل مع روابط `@` القابلة للنقر، أو قائمة المهام التفاعلية، مع زر التبديل السريع `#switchToBookModeBtn` إلى وضع الكتاب وأزرار التثبيت والحذف وزر «تعديل» للانتقال إلى المحرر).
+  - شاشة **وضع القراءة الثاني (وضع الكتاب / تركيز كامل)** (`#bookReadView`): تعرض الملاحظة على كامل الشاشة مثل صفحة كتاب هادئة وواسعة بدون خلفية مزدحمة، مع شريط علوي خفيف للتحكم بحجم الخط (`A-` / `A+`) واختيار خلفية القراءة (`فاتح` / `ورق دافئ Sepia` / `داكن`) وزر `#switchToCardModeBtn` للعودة إلى وضع البطاقة، بالإضافة لأزرار التثبيت والتعديل والإغلاق.
   - نافذة **وضع التعديل والإنشاء** (`#noteModal`): لإنشاء ملاحظة جديدة أو تعديل ملاحظة موجودة بعد الضغط على «تعديل»، تشمل تبويبات النوع، اختيار الأيقونة والتصنيف، حقل العنوان (`#noteTitleInput`)، محرر النص مع الإكمال التلقائي لـ `@` (`#mentionDropdown`)، محرر قائمة المهام (`#checklistEditorWrap`)، واختيار لون البطاقة (`#colorPickerWrap`).
-  - نافذة **المظهر والإعدادات** (`#settingsModal`): تبديل الوضع الفاتح/الداكن، اختيار لوحة الألوان، التصدير/الاستيراد بصيغة `JSON`، وتصدير ملفات المشروع `ZIP`.
+  - نافذة **المظهر والإعدادات** (`#settingsModal`): تبديل الوضع الفاتح/الداكن، اختيار وضع القراءة المفضّل (وضع البطاقة / وضع الكتاب)، اختيار لوحة الألوان، التصدير/الاستيراد بصيغة `JSON`، وتصدير ملفات المشروع `ZIP`.
   - إشعار التراجع (`#toast`).
 
 - **`styles.css`**: التنسيقات ونظام التصميم:
   - متغيرات الألوان واللوحات (`[data-theme="light"]`, `[data-theme="dark"]`, `[data-palette="indigo|emerald|rose|amber"]`) ومتغيرات التركيز الناعم (`--focus-border`, `--focus-ring`) وحدود النوافذ الهادئة (`--modal-border`, `--shadow-modal`).
-  - تنسيقات نوافذ الحوار (`.modal-sheet`, `.modal-header`, `.modal-footer`) بدون خطوط فاصلة بارزة، وتنسيقات وضع القراءة (`.read-modal-*`, `.read-checklist`, `.read-check-item`).
+  - تنسيقات نوافذ الحوار (`.modal-sheet`, `.modal-header`, `.modal-footer`) بدون خطوط فاصلة بارزة، وتنسيقات وضع القراءة الأول (`.read-modal-*`, `.read-switch-pill`, `.read-checklist`, `.read-check-item`).
+  - تنسيقات وضع الكتاب كامل الشاشة (`.book-read-overlay`, `.book-topbar`, `.book-page`, `.book-checklist`) مع أنظمة الألوان الثلاثة (`[data-book-theme="light|sepia|dark"]`) وحجم الخط المرن (`--book-font-size`) وتخطيط الموبايل المتجاوب.
   - تنسيقات حقول المحرر مع تخفيف إطار التركيز (`:focus`) لتجنب الإطارات البنفسجية الحادة.
 
 - **`app.js`**: منطق التطبيق الكامل (IIFE):
-  - **التخزين (`Storage`)**: يحفظ البيانات تحت المفتاح `STORAGE_KEY = 'arabic_notes_app_v1'`.
-  - **المظهر والتخطيط (`applyThemeAndLayout`)**: يحدّث `data-theme` و `data-palette` وتخطيط الشبكة/القائمة ولون `<meta name="theme-color">` ديناميكياً (`#0f1117` للداكن و `#f4f6fa` للفاتح).
-  - **العرض وروابط `@` (`renderSafeTextWithMentions`, `buildNoteCard`, `renderNotes`)**: يبني البطاقات ويفعّل روابط `@` للفتح في وضع القراءة.
-  - **وضع القراءة (`openReadModal`, `renderReadModalContent`, `toggleReadChecklistItem`, `closeReadModal`)**: يفتح الملاحظات الموجودة (أو عبر `@` ومراجعة اليوم) في نافذة القراءة مع السماح بإنجاز المهام مباشرة والانتقال لوضع التعديل عبر زر «تعديل».
-  - **وضع التعديل (`openNoteModal`, `saveEditorNote`, `renderChecklistEditor`, `renderMentionDropdown`)**: مخصص لإنشاء ملاحظة جديدة أو التعديل بعد وضع القراءة، مع منع التركيز التلقائي على العنوان عند فتح ملاحظة موجودة أو على الأجهزة اللمسية.
+  - **التخزين (`Storage`)**: يحفظ البيانات تحت المفتاح `STORAGE_KEY = 'arabic_notes_app_v1'` متضمناً تفضيلات وضع القراءة داخل `settings` (`readMode`, `bookTheme`, `bookFontSize`).
+  - **المظهر والتخطيط (`applyThemeAndLayout`, `sanitizeReadingSettings`, `syncThemeColorMeta`)**: يحدّث `data-theme` و `data-palette` وتخطيط الشبكة/القائمة وإعدادات وضع الكتاب (`data-book-theme`, `--book-font-size`) ولون `<meta name="theme-color">` ديناميكياً.
+  - **العرض وروابط `@` (`renderSafeTextWithMentions`, `buildNoteCard`, `renderNotes`)**: يبني البطاقات ويفعّل روابط `@` للفتح في وضع القراءة المفضّل (`openNoteReadingView`).
+  - **وضعا القراءة (`openNoteReadingView`, `switchReadingMode`, `openReadModal`, `openBookRead`, `renderReadModalContent`, `renderBookReadContent`, `toggleReadChecklistItem`)**: يديران وضع البطاقة (`#readModal`) ووضع الكتاب (`#bookReadView`) مع التبديل السريع بينهما وحفظ الاختيار، والسماح بإنجاز المهام مباشرة والانتقال لوضع التعديل عبر زر «تعديل».
+  - **وضع التعديل (`openNoteModal`, `saveEditorNote`, `renderChecklistEditor`, `renderMentionDropdown`)**: مخصص لإنشاء ملاحظة جديدة أو التعديل بعد القراءة، مع منع التركيز التلقائي على العنوان عند فتح ملاحظة موجودة أو على الأجهزة اللمسية.
   - **الإجراءات والنسخ الاحتياطي**: التثبيت، سلة المحذوفات والاستعادة والحذف النهائي، التراجع عبر Toast، تصدير/استيراد `JSON`، وتصدير المشروع `ZIP` (`exportProjectZip`).
 
 - **`manifest.json`**: بيانات تطبيق الويب التقدمي (PWA) مع `theme_color: "#f4f6fa"` و `background_color: "#f4f6fa"` متناسقة مع خلفية التطبيق.

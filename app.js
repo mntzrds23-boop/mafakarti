@@ -6,10 +6,22 @@
       ========================================= */
       const STORAGE_KEY = 'arabic_notes_app_v1';
 
+      const BOOK_FONT_MIN = 15;
+      const BOOK_FONT_MAX = 29;
+      const BOOK_FONT_STEP = 2;
+      const BOOK_THEME_COLORS = {
+        light: '#fcfcfd',
+        sepia: '#f4ecd8',
+        dark: '#111318'
+      };
+
       const DEFAULT_SETTINGS = {
         theme: 'light',
         palette: 'indigo',
-        layout: 'grid'
+        layout: 'grid',
+        readMode: 'card',
+        bookTheme: 'sepia',
+        bookFontSize: 19
       };
 
       const SEED_NOTES = [
@@ -191,6 +203,7 @@
 
         // Read Modal
         readModal: document.getElementById('readModal'),
+        switchToBookModeBtn: document.getElementById('switchToBookModeBtn'),
         readPinBtn: document.getElementById('readPinBtn'),
         readDeleteBtn: document.getElementById('readDeleteBtn'),
         closeReadModalBtn: document.getElementById('closeReadModalBtn'),
@@ -201,6 +214,21 @@
         readNoteContent: document.getElementById('readNoteContent'),
         readFooterCloseBtn: document.getElementById('readFooterCloseBtn'),
         readEditBtn: document.getElementById('readEditBtn'),
+
+        // Book Reading Mode
+        bookReadView: document.getElementById('bookReadView'),
+        closeBookReadBtn: document.getElementById('closeBookReadBtn'),
+        switchToCardModeBtn: document.getElementById('switchToCardModeBtn'),
+        bookFontDecBtn: document.getElementById('bookFontDecBtn'),
+        bookFontIncBtn: document.getElementById('bookFontIncBtn'),
+        bookThemeBtns: document.querySelectorAll('.book-theme-btn'),
+        bookPinBtn: document.getElementById('bookPinBtn'),
+        bookEditBtn: document.getElementById('bookEditBtn'),
+        bookScrollArea: document.getElementById('bookScrollArea'),
+        bookNoteIcon: document.getElementById('bookNoteIcon'),
+        bookNoteTitle: document.getElementById('bookNoteTitle'),
+        bookMetaRow: document.getElementById('bookMetaRow'),
+        bookNoteContent: document.getElementById('bookNoteContent'),
 
         // Note Modal
         noteModal: document.getElementById('noteModal'),
@@ -227,6 +255,7 @@
         settingsModal: document.getElementById('settingsModal'),
         closeSettingsModalBtn: document.getElementById('closeSettingsModalBtn'),
         themeModeBtns: document.querySelectorAll('.theme-mode-btn'),
+        readModeBtns: document.querySelectorAll('.read-mode-btn'),
         paletteBtns: document.querySelectorAll('.palette-btn'),
         exportZipBtn: document.getElementById('exportZipBtn'),
         exportJsonBtn: document.getElementById('exportJsonBtn'),
@@ -248,14 +277,50 @@
       /* =========================================
          5. Theme & Layout Controllers
       ========================================= */
+      const sanitizeReadingSettings = () => {
+        if (!['card', 'book'].includes(state.settings.readMode)) {
+          state.settings.readMode = DEFAULT_SETTINGS.readMode;
+        }
+        if (!['light', 'sepia', 'dark'].includes(state.settings.bookTheme)) {
+          state.settings.bookTheme = DEFAULT_SETTINGS.bookTheme;
+        }
+        const parsedSize = Number(state.settings.bookFontSize);
+        if (!Number.isFinite(parsedSize)) {
+          state.settings.bookFontSize = DEFAULT_SETTINGS.bookFontSize;
+        } else {
+          state.settings.bookFontSize = Math.min(BOOK_FONT_MAX, Math.max(BOOK_FONT_MIN, Math.round(parsedSize)));
+        }
+      };
+
+      const syncThemeColorMeta = () => {
+        if (!els.themeColorMeta) return;
+        if (els.bookReadView && els.bookReadView.classList.contains('open')) {
+          els.themeColorMeta.setAttribute(
+            'content',
+            BOOK_THEME_COLORS[state.settings.bookTheme] || BOOK_THEME_COLORS.sepia
+          );
+          return;
+        }
+        els.themeColorMeta.setAttribute('content', state.settings.theme === 'dark' ? '#0f1117' : '#f4f6fa');
+      };
+
       const applyThemeAndLayout = () => {
-        const { theme, palette, layout } = state.settings;
+        sanitizeReadingSettings();
+        const { theme, palette, layout, readMode, bookTheme, bookFontSize } = state.settings;
         document.documentElement.setAttribute('data-theme', theme);
         document.documentElement.setAttribute('data-palette', palette);
 
-        if (els.themeColorMeta) {
-          els.themeColorMeta.setAttribute('content', theme === 'dark' ? '#0f1117' : '#f4f6fa');
+        if (els.bookReadView) {
+          els.bookReadView.setAttribute('data-book-theme', bookTheme);
+          els.bookReadView.style.setProperty('--book-font-size', `${bookFontSize}px`);
         }
+
+        if (els.bookFontDecBtn) els.bookFontDecBtn.disabled = bookFontSize <= BOOK_FONT_MIN;
+        if (els.bookFontIncBtn) els.bookFontIncBtn.disabled = bookFontSize >= BOOK_FONT_MAX;
+        els.bookThemeBtns.forEach((btn) => btn.classList.toggle('active', btn.dataset.bookTheme === bookTheme));
+        els.readModeBtns.forEach((btn) => btn.classList.toggle('active', btn.dataset.readMode === readMode));
+
+        syncThemeColorMeta();
 
         [els.pinnedGrid, els.othersGrid].forEach((grid) => {
           grid.classList.toggle('view-grid', layout === 'grid');
@@ -326,7 +391,7 @@
             mentionBtn.title = `فتح: ${(linkedNote.title || '').trim()}`;
             mentionBtn.addEventListener('click', (e) => {
               e.stopPropagation();
-              openReadModal(linkedNote.id);
+              openNoteReadingView(linkedNote.id);
             });
             targetEl.appendChild(mentionBtn);
             if (!mentionLookup.has(normalizeArabic(rawBody)) && trailingPunct) {
@@ -486,7 +551,7 @@
             deleteNote(note.id);
           });
           footer.appendChild(delBtn);
-          card.addEventListener('click', () => openReadModal(note.id));
+          card.addEventListener('click', () => openNoteReadingView(note.id));
         }
 
         card.appendChild(footer);
@@ -671,11 +736,11 @@
           return;
         }
         const randomNote = activeNotes[Math.floor(Math.random() * activeNotes.length)];
-        openReadModal(randomNote.id);
+        openNoteReadingView(randomNote.id);
       };
 
       /* =========================================
-         7b. Reading Mode Controller
+         7b. Reading Mode Controller (Card & Book)
       ========================================= */
       const COLOR_LABELS = {
         amber: 'كهرماني',
@@ -684,6 +749,40 @@
         rose: 'وردي',
         violet: 'بنفسجي',
         peach: 'خوخي'
+      };
+
+      const buildReadMetaTags = (note, targetEl) => {
+        targetEl.innerHTML = '';
+
+        const formatTag = document.createElement('span');
+        formatTag.className = 'read-tag';
+        if (note.format === 'checklist') {
+          const items = Array.isArray(note.items) ? note.items : [];
+          const doneCount = items.filter((i) => i.done).length;
+          formatTag.textContent = `قائمة مهام ${doneCount}/${items.length}`;
+        } else if (note.format === 'color') {
+          const dot = document.createElement('span');
+          dot.className = 'read-color-dot';
+          dot.dataset.color = note.color || 'amber';
+          formatTag.appendChild(dot);
+          formatTag.appendChild(document.createTextNode(`بطاقة ${COLOR_LABELS[note.color] || 'ملونة'}`));
+        } else {
+          formatTag.textContent = 'نص عادي';
+        }
+        targetEl.appendChild(formatTag);
+
+        const noteCategory = typeof note.category === 'string' ? note.category.trim() : '';
+        if (noteCategory) {
+          const catTag = document.createElement('span');
+          catTag.className = 'read-tag read-tag-category';
+          catTag.textContent = noteCategory;
+          targetEl.appendChild(catTag);
+        }
+
+        const dateTag = document.createElement('span');
+        dateTag.className = 'read-tag read-tag-date';
+        dateTag.textContent = `حُدّثت ${formatRelativeDate(note.updatedAt)}`;
+        targetEl.appendChild(dateTag);
       };
 
       const toggleReadChecklistItem = (noteId, itemId) => {
@@ -696,7 +795,12 @@
         persistState();
         renderNotes();
         if (state.readingNoteId === note.id) {
-          renderReadModalContent(note);
+          if (els.readModal.classList.contains('open')) {
+            renderReadModalContent(note);
+          }
+          if (els.bookReadView.classList.contains('open')) {
+            renderBookReadContent(note);
+          }
         }
       };
 
@@ -720,38 +824,7 @@
         els.readNoteTitle.textContent = trimmedTitle || 'بدون عنوان';
         els.readNoteTitle.classList.toggle('untitled', !trimmedTitle);
 
-        // Light metadata tags
-        els.readMetaRow.innerHTML = '';
-
-        const formatTag = document.createElement('span');
-        formatTag.className = 'read-tag';
-        if (note.format === 'checklist') {
-          const items = Array.isArray(note.items) ? note.items : [];
-          const doneCount = items.filter((i) => i.done).length;
-          formatTag.textContent = `قائمة مهام ${doneCount}/${items.length}`;
-        } else if (note.format === 'color') {
-          const dot = document.createElement('span');
-          dot.className = 'read-color-dot';
-          dot.dataset.color = note.color || 'amber';
-          formatTag.appendChild(dot);
-          formatTag.appendChild(document.createTextNode(`بطاقة ${COLOR_LABELS[note.color] || 'ملونة'}`));
-        } else {
-          formatTag.textContent = 'نص عادي';
-        }
-        els.readMetaRow.appendChild(formatTag);
-
-        const noteCategory = typeof note.category === 'string' ? note.category.trim() : '';
-        if (noteCategory) {
-          const catTag = document.createElement('span');
-          catTag.className = 'read-tag read-tag-category';
-          catTag.textContent = noteCategory;
-          els.readMetaRow.appendChild(catTag);
-        }
-
-        const dateTag = document.createElement('span');
-        dateTag.className = 'read-tag read-tag-date';
-        dateTag.textContent = `حُدّثت ${formatRelativeDate(note.updatedAt)}`;
-        els.readMetaRow.appendChild(dateTag);
+        buildReadMetaTags(note, els.readMetaRow);
 
         // Full content
         els.readNoteContent.innerHTML = '';
@@ -808,13 +881,94 @@
         }
       };
 
+      const renderBookReadContent = (note) => {
+        if (!note) return;
+
+        els.bookPinBtn.classList.toggle('active', Boolean(note.pinned));
+        els.bookPinBtn.title = note.pinned ? 'إلغاء التثبيت' : 'تثبيت الملاحظة';
+        els.bookPinBtn.setAttribute('aria-label', els.bookPinBtn.title);
+
+        const noteIcon = typeof note.icon === 'string' ? note.icon.trim() : '';
+        if (noteIcon) {
+          els.bookNoteIcon.textContent = noteIcon;
+          els.bookNoteIcon.hidden = false;
+        } else {
+          els.bookNoteIcon.textContent = '';
+          els.bookNoteIcon.hidden = true;
+        }
+
+        const trimmedTitle = (note.title || '').trim();
+        els.bookNoteTitle.textContent = trimmedTitle || 'بدون عنوان';
+        els.bookNoteTitle.classList.toggle('untitled', !trimmedTitle);
+
+        buildReadMetaTags(note, els.bookMetaRow);
+
+        els.bookNoteContent.innerHTML = '';
+        const mentionLookup = buildMentionLookup();
+
+        if (note.format === 'checklist') {
+          const items = Array.isArray(note.items) ? note.items : [];
+          if (items.length === 0) {
+            const empty = document.createElement('p');
+            empty.className = 'book-empty-content';
+            empty.textContent = 'لا توجد مهام في هذه القائمة.';
+            els.bookNoteContent.appendChild(empty);
+            return;
+          }
+
+          const list = document.createElement('ul');
+          list.className = 'book-checklist';
+
+          items.forEach((item) => {
+            const li = document.createElement('li');
+            li.className = `book-check-item${item.done ? ' done' : ''}`;
+
+            const box = document.createElement('button');
+            box.type = 'button';
+            box.className = 'book-check-box';
+            box.setAttribute('aria-label', item.done ? 'إلغاء الإنجاز' : 'تحديد كمكتمل');
+            if (item.done) {
+              box.appendChild(createSvgIcon('<polyline points="20 6 9 17 4 12"/>', 14));
+            }
+
+            const textSpan = document.createElement('span');
+            textSpan.className = 'book-check-text';
+            renderSafeTextWithMentions(textSpan, item.text || '', mentionLookup, true);
+
+            li.addEventListener('click', () => {
+              toggleReadChecklistItem(note.id, item.id);
+            });
+
+            li.append(box, textSpan);
+            list.appendChild(li);
+          });
+
+          els.bookNoteContent.appendChild(list);
+        } else if (note.content && note.content.trim()) {
+          const bodyEl = document.createElement('div');
+          bodyEl.className = 'book-text-body';
+          renderSafeTextWithMentions(bodyEl, note.content, mentionLookup, true);
+          els.bookNoteContent.appendChild(bodyEl);
+        } else {
+          const empty = document.createElement('p');
+          empty.className = 'book-empty-content';
+          empty.textContent = 'لا يوجد محتوى نصي في هذه الملاحظة.';
+          els.bookNoteContent.appendChild(empty);
+        }
+      };
+
       const openReadModal = (noteId) => {
         const note = state.notes.find((n) => n.id === noteId && !isNoteDeleted(n));
         if (!note) return;
+        if (els.bookReadView.classList.contains('open')) {
+          els.bookReadView.classList.remove('open');
+          els.bookReadView.setAttribute('aria-hidden', 'true');
+        }
         state.readingNoteId = note.id;
         renderReadModalContent(note);
         els.readModal.classList.add('open');
         els.readModal.setAttribute('aria-hidden', 'false');
+        syncThemeColorMeta();
         if (els.readModalBody) {
           els.readModalBody.scrollTop = 0;
         }
@@ -823,7 +977,60 @@
       const closeReadModal = () => {
         els.readModal.classList.remove('open');
         els.readModal.setAttribute('aria-hidden', 'true');
-        state.readingNoteId = null;
+        if (!els.bookReadView.classList.contains('open')) {
+          state.readingNoteId = null;
+        }
+        syncThemeColorMeta();
+      };
+
+      const openBookRead = (noteId) => {
+        const note = state.notes.find((n) => n.id === noteId && !isNoteDeleted(n));
+        if (!note) return;
+        if (els.readModal.classList.contains('open')) {
+          els.readModal.classList.remove('open');
+          els.readModal.setAttribute('aria-hidden', 'true');
+        }
+        state.readingNoteId = note.id;
+        renderBookReadContent(note);
+        els.bookReadView.classList.add('open');
+        els.bookReadView.setAttribute('aria-hidden', 'false');
+        syncThemeColorMeta();
+        if (els.bookScrollArea) {
+          els.bookScrollArea.scrollTop = 0;
+        }
+      };
+
+      const closeBookRead = () => {
+        els.bookReadView.classList.remove('open');
+        els.bookReadView.setAttribute('aria-hidden', 'true');
+        if (!els.readModal.classList.contains('open')) {
+          state.readingNoteId = null;
+        }
+        syncThemeColorMeta();
+      };
+
+      const openNoteReadingView = (noteId) => {
+        if (state.settings.readMode === 'book') {
+          openBookRead(noteId);
+        } else {
+          openReadModal(noteId);
+        }
+      };
+
+      const switchReadingMode = (nextMode) => {
+        const normalized = nextMode === 'book' ? 'book' : 'card';
+        state.settings.readMode = normalized;
+        persistState();
+        applyThemeAndLayout();
+
+        if (state.readingNoteId) {
+          const targetId = state.readingNoteId;
+          if (normalized === 'book') {
+            openBookRead(targetId);
+          } else {
+            openReadModal(targetId);
+          }
+        }
       };
 
       /* =========================================
@@ -1325,6 +1532,13 @@
           readModalClone.classList.remove('open');
           readModalClone.setAttribute('aria-hidden', 'true');
         }
+        const bookReadClone = docClone.querySelector('#bookReadView');
+        if (bookReadClone) {
+          bookReadClone.classList.remove('open');
+          bookReadClone.setAttribute('aria-hidden', 'true');
+          bookReadClone.setAttribute('data-book-theme', 'sepia');
+          bookReadClone.style.removeProperty('--book-font-size');
+        }
         const noteModalClone = docClone.querySelector('#noteModal');
         if (noteModalClone) {
           noteModalClone.classList.remove('open');
@@ -1530,6 +1744,12 @@
         });
       });
 
+      els.readModeBtns.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          switchReadingMode(btn.dataset.readMode);
+        });
+      });
+
       els.paletteBtns.forEach((btn) => {
         btn.addEventListener('click', () => {
           state.settings.palette = btn.dataset.palette;
@@ -1565,7 +1785,8 @@
         renderNotes();
       });
 
-      // Reading Mode events
+      // Reading Mode events (Card & Book)
+      els.switchToBookModeBtn.addEventListener('click', () => switchReadingMode('book'));
       els.closeReadModalBtn.addEventListener('click', closeReadModal);
       els.readFooterCloseBtn.addEventListener('click', closeReadModal);
       els.readModal.addEventListener('click', (e) => {
@@ -1587,6 +1808,43 @@
         if (!state.readingNoteId) return;
         const targetId = state.readingNoteId;
         closeReadModal();
+        openNoteModal(targetId);
+      });
+
+      // Book Reading Mode events
+      els.closeBookReadBtn.addEventListener('click', closeBookRead);
+      els.switchToCardModeBtn.addEventListener('click', () => switchReadingMode('card'));
+      els.bookFontDecBtn.addEventListener('click', () => {
+        const next = Math.max(BOOK_FONT_MIN, state.settings.bookFontSize - BOOK_FONT_STEP);
+        if (next === state.settings.bookFontSize) return;
+        state.settings.bookFontSize = next;
+        persistState();
+        applyThemeAndLayout();
+      });
+      els.bookFontIncBtn.addEventListener('click', () => {
+        const next = Math.min(BOOK_FONT_MAX, state.settings.bookFontSize + BOOK_FONT_STEP);
+        if (next === state.settings.bookFontSize) return;
+        state.settings.bookFontSize = next;
+        persistState();
+        applyThemeAndLayout();
+      });
+      els.bookThemeBtns.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.settings.bookTheme = btn.dataset.bookTheme;
+          persistState();
+          applyThemeAndLayout();
+        });
+      });
+      els.bookPinBtn.addEventListener('click', () => {
+        if (!state.readingNoteId) return;
+        togglePinNote(state.readingNoteId);
+        const note = state.notes.find((n) => n.id === state.readingNoteId && !isNoteDeleted(n));
+        if (note) renderBookReadContent(note);
+      });
+      els.bookEditBtn.addEventListener('click', () => {
+        if (!state.readingNoteId) return;
+        const targetId = state.readingNoteId;
+        closeBookRead();
         openNoteModal(targetId);
       });
 
@@ -1692,6 +1950,7 @@
             hideMentionDropdown();
             return;
           }
+          if (els.bookReadView.classList.contains('open')) closeBookRead();
           if (els.readModal.classList.contains('open')) closeReadModal();
           if (els.noteModal.classList.contains('open')) closeNoteModal();
           if (els.settingsModal.classList.contains('open')) closeSettingsModal();
