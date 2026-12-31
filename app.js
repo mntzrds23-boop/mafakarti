@@ -15,13 +15,27 @@
         dark: '#111318'
       };
 
+      const CUSTOM_FONT_MIN = 15;
+      const CUSTOM_FONT_MAX = 29;
+      const CUSTOM_FONT_STEP = 2;
+      const CUSTOM_DEFAULT_BG = '#f7f4eb';
+      const CUSTOM_DEFAULT_TEXT = '#26231d';
+      const CUSTOM_DEFAULT_QUOTE = '#fde047';
+      const CUSTOM_DEFAULT_HIGHLIGHT = '#bbf7d0';
+      const CUSTOM_DEFAULT_FONT_SIZE = 19;
+
       const DEFAULT_SETTINGS = {
         theme: 'light',
         palette: 'indigo',
         layout: 'grid',
         readMode: 'card',
         bookTheme: 'sepia',
-        bookFontSize: 19
+        bookFontSize: 19,
+        customBgColor: CUSTOM_DEFAULT_BG,
+        customTextColor: CUSTOM_DEFAULT_TEXT,
+        customQuoteColor: CUSTOM_DEFAULT_QUOTE,
+        customHighlightColor: CUSTOM_DEFAULT_HIGHLIGHT,
+        customFontSize: CUSTOM_DEFAULT_FONT_SIZE
       };
 
       const SEED_NOTES = [
@@ -166,7 +180,9 @@
         },
         lastDeletedId: null,
         pendingImport: null,
-        toastTimer: null
+        toastTimer: null,
+        customWordSelection: null,
+        longPressTimer: null
       };
 
       const persistState = () => {
@@ -204,6 +220,7 @@
         // Read Modal
         readModal: document.getElementById('readModal'),
         switchToBookModeBtn: document.getElementById('switchToBookModeBtn'),
+        switchToCustomModeBtn: document.getElementById('switchToCustomModeBtn'),
         readPinBtn: document.getElementById('readPinBtn'),
         readDeleteBtn: document.getElementById('readDeleteBtn'),
         closeReadModalBtn: document.getElementById('closeReadModalBtn'),
@@ -219,6 +236,7 @@
         bookReadView: document.getElementById('bookReadView'),
         closeBookReadBtn: document.getElementById('closeBookReadBtn'),
         switchToCardModeBtn: document.getElementById('switchToCardModeBtn'),
+        bookToCustomModeBtn: document.getElementById('bookToCustomModeBtn'),
         bookFontDecBtn: document.getElementById('bookFontDecBtn'),
         bookFontIncBtn: document.getElementById('bookFontIncBtn'),
         bookThemeBtns: document.querySelectorAll('.book-theme-btn'),
@@ -229,6 +247,31 @@
         bookNoteTitle: document.getElementById('bookNoteTitle'),
         bookMetaRow: document.getElementById('bookMetaRow'),
         bookNoteContent: document.getElementById('bookNoteContent'),
+
+        // Custom Reading Mode
+        customReadView: document.getElementById('customReadView'),
+        closeCustomReadBtn: document.getElementById('closeCustomReadBtn'),
+        customToCardModeBtn: document.getElementById('customToCardModeBtn'),
+        customToBookModeBtn: document.getElementById('customToBookModeBtn'),
+        customFontDecBtn: document.getElementById('customFontDecBtn'),
+        customFontIncBtn: document.getElementById('customFontIncBtn'),
+        customCustomizeToggleBtn: document.getElementById('customCustomizeToggleBtn'),
+        customStylePanel: document.getElementById('customStylePanel'),
+        customPresetBtns: document.querySelectorAll('.custom-preset-btn'),
+        customBgColorInput: document.getElementById('customBgColorInput'),
+        customTextColorInput: document.getElementById('customTextColorInput'),
+        customQuoteColorInput: document.getElementById('customQuoteColorInput'),
+        customHighlightColorInput: document.getElementById('customHighlightColorInput'),
+        customResetColorsBtn: document.getElementById('customResetColorsBtn'),
+        customPinBtn: document.getElementById('customPinBtn'),
+        customEditBtn: document.getElementById('customEditBtn'),
+        customScrollArea: document.getElementById('customScrollArea'),
+        customNoteIcon: document.getElementById('customNoteIcon'),
+        customNoteTitle: document.getElementById('customNoteTitle'),
+        customMetaRow: document.getElementById('customMetaRow'),
+        customNoteContent: document.getElementById('customNoteContent'),
+        customWordColorBar: document.getElementById('customWordColorBar'),
+        customWordColorBtns: document.querySelectorAll('#customWordColorBar [data-word-color]'),
 
         // Note Modal
         noteModal: document.getElementById('noteModal'),
@@ -277,8 +320,29 @@
       /* =========================================
          5. Theme & Layout Controllers
       ========================================= */
+      const isValidHexColor = (val) => typeof val === 'string' && /^#[0-9a-fA-F]{6}$/.test(val.trim());
+
+      const isDarkHexColor = (hex) => {
+        if (!isValidHexColor(hex)) return false;
+        const clean = hex.trim().slice(1);
+        const r = parseInt(clean.slice(0, 2), 16);
+        const g = parseInt(clean.slice(2, 4), 16);
+        const b = parseInt(clean.slice(4, 6), 16);
+        const lum = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
+        return lum < 0.5;
+      };
+
+      const hexToRgba = (hex, alpha) => {
+        if (!isValidHexColor(hex)) return `rgba(247, 244, 235, ${alpha})`;
+        const clean = hex.trim().slice(1);
+        const r = parseInt(clean.slice(0, 2), 16);
+        const g = parseInt(clean.slice(2, 4), 16);
+        const b = parseInt(clean.slice(4, 6), 16);
+        return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+      };
+
       const sanitizeReadingSettings = () => {
-        if (!['card', 'book'].includes(state.settings.readMode)) {
+        if (!['card', 'book', 'custom'].includes(state.settings.readMode)) {
           state.settings.readMode = DEFAULT_SETTINGS.readMode;
         }
         if (!['light', 'sepia', 'dark'].includes(state.settings.bookTheme)) {
@@ -290,10 +354,33 @@
         } else {
           state.settings.bookFontSize = Math.min(BOOK_FONT_MAX, Math.max(BOOK_FONT_MIN, Math.round(parsedSize)));
         }
+
+        if (!isValidHexColor(state.settings.customBgColor)) {
+          state.settings.customBgColor = CUSTOM_DEFAULT_BG;
+        }
+        if (!isValidHexColor(state.settings.customTextColor)) {
+          state.settings.customTextColor = CUSTOM_DEFAULT_TEXT;
+        }
+        if (!isValidHexColor(state.settings.customQuoteColor)) {
+          state.settings.customQuoteColor = CUSTOM_DEFAULT_QUOTE;
+        }
+        if (!isValidHexColor(state.settings.customHighlightColor)) {
+          state.settings.customHighlightColor = CUSTOM_DEFAULT_HIGHLIGHT;
+        }
+        const parsedCustomSize = Number(state.settings.customFontSize);
+        if (!Number.isFinite(parsedCustomSize)) {
+          state.settings.customFontSize = CUSTOM_DEFAULT_FONT_SIZE;
+        } else {
+          state.settings.customFontSize = Math.min(CUSTOM_FONT_MAX, Math.max(CUSTOM_FONT_MIN, Math.round(parsedCustomSize)));
+        }
       };
 
       const syncThemeColorMeta = () => {
         if (!els.themeColorMeta) return;
+        if (els.customReadView && els.customReadView.classList.contains('open')) {
+          els.themeColorMeta.setAttribute('content', state.settings.customBgColor || CUSTOM_DEFAULT_BG);
+          return;
+        }
         if (els.bookReadView && els.bookReadView.classList.contains('open')) {
           els.themeColorMeta.setAttribute(
             'content',
@@ -306,7 +393,19 @@
 
       const applyThemeAndLayout = () => {
         sanitizeReadingSettings();
-        const { theme, palette, layout, readMode, bookTheme, bookFontSize } = state.settings;
+        const {
+          theme,
+          palette,
+          layout,
+          readMode,
+          bookTheme,
+          bookFontSize,
+          customBgColor,
+          customTextColor,
+          customQuoteColor,
+          customHighlightColor,
+          customFontSize
+        } = state.settings;
         document.documentElement.setAttribute('data-theme', theme);
         document.documentElement.setAttribute('data-palette', palette);
 
@@ -314,6 +413,34 @@
           els.bookReadView.setAttribute('data-book-theme', bookTheme);
           els.bookReadView.style.setProperty('--book-font-size', `${bookFontSize}px`);
         }
+
+        if (els.customReadView) {
+          const darkBg = isDarkHexColor(customBgColor);
+          els.customReadView.style.setProperty('--custom-bg', customBgColor);
+          els.customReadView.style.setProperty('--custom-text', customTextColor);
+          els.customReadView.style.setProperty('--custom-topbar-bg', hexToRgba(customBgColor, 0.92));
+          els.customReadView.style.setProperty('--custom-surface', darkBg ? 'rgba(255, 255, 255, 0.08)' : 'rgba(15, 23, 42, 0.06)');
+          els.customReadView.style.setProperty('--custom-surface-hover', darkBg ? 'rgba(255, 255, 255, 0.14)' : 'rgba(15, 23, 42, 0.11)');
+          els.customReadView.style.setProperty('--custom-border', darkBg ? 'rgba(255, 255, 255, 0.14)' : 'rgba(15, 23, 42, 0.12)');
+          els.customReadView.style.setProperty('--custom-quote-bg', customQuoteColor);
+          els.customReadView.style.setProperty('--custom-quote-text', isDarkHexColor(customQuoteColor) ? '#f8fafc' : '#181c24');
+          els.customReadView.style.setProperty('--custom-highlight-bg', customHighlightColor);
+          els.customReadView.style.setProperty('--custom-highlight-text', isDarkHexColor(customHighlightColor) ? '#f8fafc' : '#181c24');
+          els.customReadView.style.setProperty('--custom-font-size', `${customFontSize}px`);
+        }
+
+        if (els.customBgColorInput) els.customBgColorInput.value = customBgColor;
+        if (els.customTextColorInput) els.customTextColorInput.value = customTextColor;
+        if (els.customQuoteColorInput) els.customQuoteColorInput.value = customQuoteColor;
+        if (els.customHighlightColorInput) els.customHighlightColorInput.value = customHighlightColor;
+        if (els.customFontDecBtn) els.customFontDecBtn.disabled = customFontSize <= CUSTOM_FONT_MIN;
+        if (els.customFontIncBtn) els.customFontIncBtn.disabled = customFontSize >= CUSTOM_FONT_MAX;
+        els.customPresetBtns.forEach((btn) => {
+          const isMatch =
+            (btn.dataset.bg || '').toLowerCase() === customBgColor.toLowerCase() &&
+            (btn.dataset.text || '').toLowerCase() === customTextColor.toLowerCase();
+          btn.classList.toggle('active', isMatch);
+        });
 
         if (els.bookFontDecBtn) els.bookFontDecBtn.disabled = bookFontSize <= BOOK_FONT_MIN;
         if (els.bookFontIncBtn) els.bookFontIncBtn.disabled = bookFontSize >= BOOK_FONT_MAX;
@@ -801,6 +928,9 @@
           if (els.bookReadView.classList.contains('open')) {
             renderBookReadContent(note);
           }
+          if (els.customReadView.classList.contains('open')) {
+            renderCustomReadContent(note);
+          }
         }
       };
 
@@ -957,12 +1087,299 @@
         }
       };
 
+      const closeWordColorBar = () => {
+        if (state.customWordSelection && state.customWordSelection.el) {
+          state.customWordSelection.el.classList.remove('is-selecting');
+        }
+        state.customWordSelection = null;
+        if (els.customWordColorBar) {
+          els.customWordColorBar.hidden = true;
+        }
+      };
+
+      const openWordColorBar = (wordEl) => {
+        if (!wordEl || !els.customWordColorBar) return;
+        const wordKey = wordEl.dataset.wordKey;
+        if (!wordKey || !state.readingNoteId) return;
+
+        if (state.customWordSelection && state.customWordSelection.el) {
+          state.customWordSelection.el.classList.remove('is-selecting');
+        }
+        wordEl.classList.add('is-selecting');
+        state.customWordSelection = {
+          noteId: state.readingNoteId,
+          key: wordKey,
+          el: wordEl
+        };
+
+        const bar = els.customWordColorBar;
+        bar.hidden = false;
+        const rect = wordEl.getBoundingClientRect();
+        const barRect = bar.getBoundingClientRect();
+        const margin = 12;
+
+        let left = rect.left + rect.width / 2 - barRect.width / 2;
+        left = Math.max(margin, Math.min(window.innerWidth - barRect.width - margin, left));
+
+        let top = rect.top - barRect.height - 10;
+        if (top < 64) {
+          top = rect.bottom + 10;
+        }
+        if (top + barRect.height > window.innerHeight - margin) {
+          top = Math.max(margin, window.innerHeight - barRect.height - margin);
+        }
+
+        bar.style.left = `${Math.round(left)}px`;
+        bar.style.top = `${Math.round(top)}px`;
+      };
+
+      const applyWordColorChoice = (colorValue) => {
+        const sel = state.customWordSelection;
+        if (!sel) return;
+        const note = state.notes.find((n) => n.id === sel.noteId && !isNoteDeleted(n));
+        if (!note) {
+          closeWordColorBar();
+          return;
+        }
+
+        if (!note.wordColors || typeof note.wordColors !== 'object' || Array.isArray(note.wordColors)) {
+          note.wordColors = {};
+        }
+
+        if (colorValue === 'remove') {
+          delete note.wordColors[sel.key];
+          if (Object.keys(note.wordColors).length === 0) {
+            delete note.wordColors;
+          }
+        } else if (isValidHexColor(colorValue)) {
+          note.wordColors[sel.key] = colorValue;
+        }
+
+        persistState();
+        closeWordColorBar();
+        renderCustomReadContent(note);
+      };
+
+      const appendCustomWordTokens = (parentEl, rawStr, wordOccMap, noteWordColors, scopePrefix) => {
+        const parts = rawStr.split(/(\s+)/);
+        parts.forEach((part) => {
+          if (!part) return;
+          if (/^\s+$/.test(part)) {
+            parentEl.appendChild(document.createTextNode(part));
+            return;
+          }
+          const occ = wordOccMap.get(part) || 0;
+          wordOccMap.set(part, occ + 1);
+          const key = scopePrefix ? `${scopePrefix}:${part}#${occ}` : `${part}#${occ}`;
+
+          const wordSpan = document.createElement('span');
+          wordSpan.className = 'custom-word-token';
+          wordSpan.dataset.wordKey = key;
+          wordSpan.textContent = part;
+
+          const savedColor = noteWordColors && noteWordColors[key];
+          if (isValidHexColor(savedColor)) {
+            wordSpan.classList.add('is-colored');
+            wordSpan.style.backgroundColor = savedColor;
+          }
+
+          parentEl.appendChild(wordSpan);
+        });
+      };
+
+      const appendCustomMarkedSegment = (parentEl, textSegment, wordOccMap, noteWordColors, scopePrefix) => {
+        const markerPattern = /(«[^«»\n]+»|==[^=\n]+==)/g;
+        let lastIndex = 0;
+        let match;
+
+        while ((match = markerPattern.exec(textSegment)) !== null) {
+          if (match.index > lastIndex) {
+            appendCustomWordTokens(
+              parentEl,
+              textSegment.slice(lastIndex, match.index),
+              wordOccMap,
+              noteWordColors,
+              scopePrefix
+            );
+          }
+
+          const token = match[0];
+          const span = document.createElement('span');
+          if (token.startsWith('«') && token.endsWith('»')) {
+            span.className = 'custom-quote-mark';
+          } else {
+            span.className = 'custom-highlight-mark';
+          }
+          appendCustomWordTokens(span, token, wordOccMap, noteWordColors, scopePrefix);
+          parentEl.appendChild(span);
+
+          lastIndex = markerPattern.lastIndex;
+        }
+
+        if (lastIndex < textSegment.length) {
+          appendCustomWordTokens(
+            parentEl,
+            textSegment.slice(lastIndex),
+            wordOccMap,
+            noteWordColors,
+            scopePrefix
+          );
+        }
+      };
+
+      const renderCustomSafeText = (targetEl, text, mentionLookup, noteWordColors, scopePrefix = '') => {
+        const pattern = /(^|\s)(@[^\s@]+)/g;
+        const wordOccMap = new Map();
+        let lastIndex = 0;
+        let match;
+
+        while ((match = pattern.exec(text)) !== null) {
+          if (match.index > lastIndex) {
+            appendCustomMarkedSegment(
+              targetEl,
+              text.slice(lastIndex, match.index),
+              wordOccMap,
+              noteWordColors,
+              scopePrefix
+            );
+          }
+          if (match[1]) {
+            targetEl.appendChild(document.createTextNode(match[1]));
+          }
+
+          const fullToken = match[2];
+          const rawBody = fullToken.slice(1);
+          const trimmedBody = rawBody.replace(/[.,،؛:!?()[\]{}"']+$/g, '');
+          const trailingPunct = rawBody.slice(trimmedBody.length);
+
+          const linkedNote =
+            mentionLookup.get(normalizeArabic(rawBody)) ||
+            (trimmedBody ? mentionLookup.get(normalizeArabic(trimmedBody)) : null);
+
+          if (linkedNote) {
+            const mentionBtn = document.createElement('button');
+            mentionBtn.type = 'button';
+            mentionBtn.className = 'note-mention-link';
+            const displayToken = mentionLookup.has(normalizeArabic(rawBody)) ? fullToken : `@${trimmedBody}`;
+            mentionBtn.textContent = displayToken;
+            mentionBtn.title = `فتح: ${(linkedNote.title || '').trim()}`;
+            mentionBtn.addEventListener('click', (e) => {
+              e.stopPropagation();
+              closeWordColorBar();
+              openNoteReadingView(linkedNote.id);
+            });
+            targetEl.appendChild(mentionBtn);
+            if (!mentionLookup.has(normalizeArabic(rawBody)) && trailingPunct) {
+              targetEl.appendChild(document.createTextNode(trailingPunct));
+            }
+          } else {
+            appendCustomMarkedSegment(targetEl, fullToken, wordOccMap, noteWordColors, scopePrefix);
+          }
+
+          lastIndex = pattern.lastIndex;
+        }
+
+        if (lastIndex < text.length) {
+          appendCustomMarkedSegment(
+            targetEl,
+            text.slice(lastIndex),
+            wordOccMap,
+            noteWordColors,
+            scopePrefix
+          );
+        }
+      };
+
+      const renderCustomReadContent = (note) => {
+        if (!note) return;
+        closeWordColorBar();
+
+        els.customPinBtn.classList.toggle('active', Boolean(note.pinned));
+        els.customPinBtn.title = note.pinned ? 'إلغاء التثبيت' : 'تثبيت الملاحظة';
+        els.customPinBtn.setAttribute('aria-label', els.customPinBtn.title);
+
+        const noteIcon = typeof note.icon === 'string' ? note.icon.trim() : '';
+        if (noteIcon) {
+          els.customNoteIcon.textContent = noteIcon;
+          els.customNoteIcon.hidden = false;
+        } else {
+          els.customNoteIcon.textContent = '';
+          els.customNoteIcon.hidden = true;
+        }
+
+        const trimmedTitle = (note.title || '').trim();
+        els.customNoteTitle.textContent = trimmedTitle || 'بدون عنوان';
+        els.customNoteTitle.classList.toggle('untitled', !trimmedTitle);
+
+        buildReadMetaTags(note, els.customMetaRow);
+
+        els.customNoteContent.innerHTML = '';
+        const mentionLookup = buildMentionLookup();
+        const noteWordColors = note.wordColors && typeof note.wordColors === 'object' ? note.wordColors : {};
+
+        if (note.format === 'checklist') {
+          const items = Array.isArray(note.items) ? note.items : [];
+          if (items.length === 0) {
+            const empty = document.createElement('p');
+            empty.className = 'custom-empty-content';
+            empty.textContent = 'لا توجد مهام في هذه القائمة.';
+            els.customNoteContent.appendChild(empty);
+            return;
+          }
+
+          const list = document.createElement('ul');
+          list.className = 'custom-checklist';
+
+          items.forEach((item) => {
+            const li = document.createElement('li');
+            li.className = `custom-check-item${item.done ? ' done' : ''}`;
+
+            const box = document.createElement('button');
+            box.type = 'button';
+            box.className = 'custom-check-box';
+            box.setAttribute('aria-label', item.done ? 'إلغاء الإنجاز' : 'تحديد كمكتمل');
+            if (item.done) {
+              box.appendChild(createSvgIcon('<polyline points="20 6 9 17 4 12"/>', 14));
+            }
+
+            const textSpan = document.createElement('span');
+            textSpan.className = 'custom-check-text';
+            renderCustomSafeText(textSpan, item.text || '', mentionLookup, noteWordColors, `item:${item.id}`);
+
+            li.addEventListener('click', (e) => {
+              if (e.target.closest('.custom-word-token.is-selecting')) return;
+              toggleReadChecklistItem(note.id, item.id);
+            });
+
+            li.append(box, textSpan);
+            list.appendChild(li);
+          });
+
+          els.customNoteContent.appendChild(list);
+        } else if (note.content && note.content.trim()) {
+          const bodyEl = document.createElement('div');
+          bodyEl.className = 'custom-text-body';
+          renderCustomSafeText(bodyEl, note.content, mentionLookup, noteWordColors, '');
+          els.customNoteContent.appendChild(bodyEl);
+        } else {
+          const empty = document.createElement('p');
+          empty.className = 'custom-empty-content';
+          empty.textContent = 'لا يوجد محتوى نصي في هذه الملاحظة.';
+          els.customNoteContent.appendChild(empty);
+        }
+      };
+
       const openReadModal = (noteId) => {
         const note = state.notes.find((n) => n.id === noteId && !isNoteDeleted(n));
         if (!note) return;
         if (els.bookReadView.classList.contains('open')) {
           els.bookReadView.classList.remove('open');
           els.bookReadView.setAttribute('aria-hidden', 'true');
+        }
+        if (els.customReadView.classList.contains('open')) {
+          closeWordColorBar();
+          els.customReadView.classList.remove('open');
+          els.customReadView.setAttribute('aria-hidden', 'true');
         }
         state.readingNoteId = note.id;
         renderReadModalContent(note);
@@ -977,7 +1394,7 @@
       const closeReadModal = () => {
         els.readModal.classList.remove('open');
         els.readModal.setAttribute('aria-hidden', 'true');
-        if (!els.bookReadView.classList.contains('open')) {
+        if (!els.bookReadView.classList.contains('open') && !els.customReadView.classList.contains('open')) {
           state.readingNoteId = null;
         }
         syncThemeColorMeta();
@@ -989,6 +1406,11 @@
         if (els.readModal.classList.contains('open')) {
           els.readModal.classList.remove('open');
           els.readModal.setAttribute('aria-hidden', 'true');
+        }
+        if (els.customReadView.classList.contains('open')) {
+          closeWordColorBar();
+          els.customReadView.classList.remove('open');
+          els.customReadView.setAttribute('aria-hidden', 'true');
         }
         state.readingNoteId = note.id;
         renderBookReadContent(note);
@@ -1003,7 +1425,44 @@
       const closeBookRead = () => {
         els.bookReadView.classList.remove('open');
         els.bookReadView.setAttribute('aria-hidden', 'true');
-        if (!els.readModal.classList.contains('open')) {
+        if (!els.readModal.classList.contains('open') && !els.customReadView.classList.contains('open')) {
+          state.readingNoteId = null;
+        }
+        syncThemeColorMeta();
+      };
+
+      const openCustomRead = (noteId) => {
+        const note = state.notes.find((n) => n.id === noteId && !isNoteDeleted(n));
+        if (!note) return;
+        if (els.readModal.classList.contains('open')) {
+          els.readModal.classList.remove('open');
+          els.readModal.setAttribute('aria-hidden', 'true');
+        }
+        if (els.bookReadView.classList.contains('open')) {
+          els.bookReadView.classList.remove('open');
+          els.bookReadView.setAttribute('aria-hidden', 'true');
+        }
+        state.readingNoteId = note.id;
+        renderCustomReadContent(note);
+        els.customReadView.classList.add('open');
+        els.customReadView.setAttribute('aria-hidden', 'false');
+        syncThemeColorMeta();
+        if (els.customScrollArea) {
+          els.customScrollArea.scrollTop = 0;
+        }
+      };
+
+      const closeCustomRead = () => {
+        closeWordColorBar();
+        if (els.customStylePanel) {
+          els.customStylePanel.hidden = true;
+        }
+        if (els.customCustomizeToggleBtn) {
+          els.customCustomizeToggleBtn.setAttribute('aria-expanded', 'false');
+        }
+        els.customReadView.classList.remove('open');
+        els.customReadView.setAttribute('aria-hidden', 'true');
+        if (!els.readModal.classList.contains('open') && !els.bookReadView.classList.contains('open')) {
           state.readingNoteId = null;
         }
         syncThemeColorMeta();
@@ -1012,13 +1471,15 @@
       const openNoteReadingView = (noteId) => {
         if (state.settings.readMode === 'book') {
           openBookRead(noteId);
+        } else if (state.settings.readMode === 'custom') {
+          openCustomRead(noteId);
         } else {
           openReadModal(noteId);
         }
       };
 
       const switchReadingMode = (nextMode) => {
-        const normalized = nextMode === 'book' ? 'book' : 'card';
+        const normalized = ['card', 'book', 'custom'].includes(nextMode) ? nextMode : 'card';
         state.settings.readMode = normalized;
         persistState();
         applyThemeAndLayout();
@@ -1027,6 +1488,8 @@
           const targetId = state.readingNoteId;
           if (normalized === 'book') {
             openBookRead(targetId);
+          } else if (normalized === 'custom') {
+            openCustomRead(targetId);
           } else {
             openReadModal(targetId);
           }
@@ -1344,6 +1807,10 @@
           return;
         }
 
+        const existingNote = state.editor.id
+          ? state.notes.find((n) => n.id === state.editor.id)
+          : null;
+
         const payload = {
           id: state.editor.id || uid(),
           format,
@@ -1357,6 +1824,10 @@
           isDeleted: false,
           updatedAt: Date.now()
         };
+
+        if (existingNote && existingNote.wordColors && typeof existingNote.wordColors === 'object' && !Array.isArray(existingNote.wordColors)) {
+          payload.wordColors = { ...existingNote.wordColors };
+        }
 
         if (state.editor.id) {
           const idx = state.notes.findIndex((n) => n.id === state.editor.id);
@@ -1539,6 +2010,16 @@
           bookReadClone.setAttribute('data-book-theme', 'sepia');
           bookReadClone.style.removeProperty('--book-font-size');
         }
+        const customReadClone = docClone.querySelector('#customReadView');
+        if (customReadClone) {
+          customReadClone.classList.remove('open');
+          customReadClone.setAttribute('aria-hidden', 'true');
+          customReadClone.removeAttribute('style');
+          const stylePanelClone = customReadClone.querySelector('#customStylePanel');
+          if (stylePanelClone) stylePanelClone.hidden = true;
+          const wordBarClone = customReadClone.querySelector('#customWordColorBar');
+          if (wordBarClone) wordBarClone.hidden = true;
+        }
         const noteModalClone = docClone.querySelector('#noteModal');
         if (noteModalClone) {
           noteModalClone.classList.remove('open');
@@ -1625,6 +2106,17 @@
           isDeleted: deleted,
           updatedAt: Number(raw.updatedAt) || Date.now()
         };
+        if (raw.wordColors && typeof raw.wordColors === 'object' && !Array.isArray(raw.wordColors)) {
+          const cleanWordColors = {};
+          Object.entries(raw.wordColors).forEach(([k, v]) => {
+            if (typeof k === 'string' && k.length > 0 && isValidHexColor(v)) {
+              cleanWordColors[k] = v.trim();
+            }
+          });
+          if (Object.keys(cleanWordColors).length > 0) {
+            sanitized.wordColors = cleanWordColors;
+          }
+        }
         if (deleted) {
           sanitized.deletedAt = Number(raw.deletedAt) || sanitized.updatedAt;
         }
@@ -1785,8 +2277,9 @@
         renderNotes();
       });
 
-      // Reading Mode events (Card & Book)
+      // Reading Mode events (Card, Book & Custom)
       els.switchToBookModeBtn.addEventListener('click', () => switchReadingMode('book'));
+      els.switchToCustomModeBtn.addEventListener('click', () => switchReadingMode('custom'));
       els.closeReadModalBtn.addEventListener('click', closeReadModal);
       els.readFooterCloseBtn.addEventListener('click', closeReadModal);
       els.readModal.addEventListener('click', (e) => {
@@ -1814,6 +2307,7 @@
       // Book Reading Mode events
       els.closeBookReadBtn.addEventListener('click', closeBookRead);
       els.switchToCardModeBtn.addEventListener('click', () => switchReadingMode('card'));
+      els.bookToCustomModeBtn.addEventListener('click', () => switchReadingMode('custom'));
       els.bookFontDecBtn.addEventListener('click', () => {
         const next = Math.max(BOOK_FONT_MIN, state.settings.bookFontSize - BOOK_FONT_STEP);
         if (next === state.settings.bookFontSize) return;
@@ -1846,6 +2340,161 @@
         const targetId = state.readingNoteId;
         closeBookRead();
         openNoteModal(targetId);
+      });
+
+      // Custom Reading Mode events
+      els.closeCustomReadBtn.addEventListener('click', closeCustomRead);
+      els.customToCardModeBtn.addEventListener('click', () => switchReadingMode('card'));
+      els.customToBookModeBtn.addEventListener('click', () => switchReadingMode('book'));
+      els.customFontDecBtn.addEventListener('click', () => {
+        const next = Math.max(CUSTOM_FONT_MIN, state.settings.customFontSize - CUSTOM_FONT_STEP);
+        if (next === state.settings.customFontSize) return;
+        state.settings.customFontSize = next;
+        persistState();
+        applyThemeAndLayout();
+      });
+      els.customFontIncBtn.addEventListener('click', () => {
+        const next = Math.min(CUSTOM_FONT_MAX, state.settings.customFontSize + CUSTOM_FONT_STEP);
+        if (next === state.settings.customFontSize) return;
+        state.settings.customFontSize = next;
+        persistState();
+        applyThemeAndLayout();
+      });
+      els.customCustomizeToggleBtn.addEventListener('click', () => {
+        const isHidden = els.customStylePanel.hidden;
+        els.customStylePanel.hidden = !isHidden;
+        els.customCustomizeToggleBtn.setAttribute('aria-expanded', String(isHidden));
+      });
+      els.customPresetBtns.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          if (isValidHexColor(btn.dataset.bg) && isValidHexColor(btn.dataset.text)) {
+            state.settings.customBgColor = btn.dataset.bg;
+            state.settings.customTextColor = btn.dataset.text;
+            persistState();
+            applyThemeAndLayout();
+          }
+        });
+      });
+      els.customBgColorInput.addEventListener('input', (e) => {
+        if (!isValidHexColor(e.target.value)) return;
+        state.settings.customBgColor = e.target.value;
+        persistState();
+        applyThemeAndLayout();
+      });
+      els.customTextColorInput.addEventListener('input', (e) => {
+        if (!isValidHexColor(e.target.value)) return;
+        state.settings.customTextColor = e.target.value;
+        persistState();
+        applyThemeAndLayout();
+      });
+      els.customQuoteColorInput.addEventListener('input', (e) => {
+        if (!isValidHexColor(e.target.value)) return;
+        state.settings.customQuoteColor = e.target.value;
+        persistState();
+        applyThemeAndLayout();
+      });
+      els.customHighlightColorInput.addEventListener('input', (e) => {
+        if (!isValidHexColor(e.target.value)) return;
+        state.settings.customHighlightColor = e.target.value;
+        persistState();
+        applyThemeAndLayout();
+      });
+      els.customResetColorsBtn.addEventListener('click', () => {
+        state.settings.customBgColor = CUSTOM_DEFAULT_BG;
+        state.settings.customTextColor = CUSTOM_DEFAULT_TEXT;
+        state.settings.customQuoteColor = CUSTOM_DEFAULT_QUOTE;
+        state.settings.customHighlightColor = CUSTOM_DEFAULT_HIGHLIGHT;
+        state.settings.customFontSize = CUSTOM_DEFAULT_FONT_SIZE;
+        persistState();
+        applyThemeAndLayout();
+        showToast('تمت إعادة ضبط ألوان الوضع المخصّص');
+      });
+      els.customPinBtn.addEventListener('click', () => {
+        if (!state.readingNoteId) return;
+        togglePinNote(state.readingNoteId);
+        const note = state.notes.find((n) => n.id === state.readingNoteId && !isNoteDeleted(n));
+        if (note) renderCustomReadContent(note);
+      });
+      els.customEditBtn.addEventListener('click', () => {
+        if (!state.readingNoteId) return;
+        const targetId = state.readingNoteId;
+        closeCustomRead();
+        openNoteModal(targetId);
+      });
+
+      // Custom Mode word-coloring gestures (long-press on mobile, dblclick on desktop)
+      (() => {
+        let pressStartX = 0;
+        let pressStartY = 0;
+        let suppressContext = false;
+
+        const clearPressTimer = () => {
+          if (state.longPressTimer) {
+            clearTimeout(state.longPressTimer);
+            state.longPressTimer = null;
+          }
+        };
+
+        els.customNoteContent.addEventListener('pointerdown', (e) => {
+          if (e.pointerType === 'mouse' && e.button !== 0) return;
+          if (e.target.closest('.note-mention-link')) return;
+          const wordEl = e.target.closest('.custom-word-token');
+          if (!wordEl) return;
+
+          clearPressTimer();
+          suppressContext = false;
+          pressStartX = e.clientX;
+          pressStartY = e.clientY;
+
+          state.longPressTimer = setTimeout(() => {
+            state.longPressTimer = null;
+            suppressContext = true;
+            openWordColorBar(wordEl);
+          }, 440);
+        });
+
+        els.customNoteContent.addEventListener('pointermove', (e) => {
+          if (!state.longPressTimer) return;
+          if (Math.hypot(e.clientX - pressStartX, e.clientY - pressStartY) > 8) {
+            clearPressTimer();
+          }
+        });
+
+        els.customNoteContent.addEventListener('pointerup', clearPressTimer);
+        els.customNoteContent.addEventListener('pointercancel', clearPressTimer);
+
+        els.customNoteContent.addEventListener('contextmenu', (e) => {
+          if (suppressContext || (e.target.closest('.custom-word-token') && !els.customWordColorBar.hidden)) {
+            e.preventDefault();
+            suppressContext = false;
+          }
+        });
+
+        els.customNoteContent.addEventListener('dblclick', (e) => {
+          if (e.target.closest('.note-mention-link')) return;
+          const wordEl = e.target.closest('.custom-word-token');
+          if (!wordEl) return;
+          e.preventDefault();
+          openWordColorBar(wordEl);
+        });
+      })();
+
+      els.customWordColorBtns.forEach((btn) => {
+        btn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          applyWordColorChoice(btn.dataset.wordColor);
+        });
+      });
+
+      els.customScrollArea.addEventListener('scroll', () => {
+        if (!els.customWordColorBar.hidden) closeWordColorBar();
+      }, { passive: true });
+
+      els.customReadView.addEventListener('click', (e) => {
+        if (els.customWordColorBar.hidden) return;
+        if (!e.target.closest('#customWordColorBar') && !e.target.closest('.custom-word-token.is-selecting')) {
+          closeWordColorBar();
+        }
       });
 
       // Editor events
@@ -1950,6 +2599,11 @@
             hideMentionDropdown();
             return;
           }
+          if (!els.customWordColorBar.hidden) {
+            closeWordColorBar();
+            return;
+          }
+          if (els.customReadView.classList.contains('open')) closeCustomRead();
           if (els.bookReadView.classList.contains('open')) closeBookRead();
           if (els.readModal.classList.contains('open')) closeReadModal();
           if (els.noteModal.classList.contains('open')) closeNoteModal();

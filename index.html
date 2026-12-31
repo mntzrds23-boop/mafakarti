@@ -131,6 +131,12 @@
             </svg>
             <span>وضع الكتاب</span>
           </button>
+          <button type="button" class="read-switch-pill" id="switchToCustomModeBtn" title="التبديل إلى الوضع المخصّص" aria-label="التبديل إلى الوضع المخصّص">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"></path>
+            </svg>
+            <span>المخصّص</span>
+          </button>
           <button type="button" class="icon-btn" id="readPinBtn" title="تثبيت الملاحظة" aria-label="تثبيت الملاحظة">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor">
               <path d="M16 12V4h1V2H7v2h1v8l-2 2v2h5v6l1 1 1-1v-6h5v-2l-2-2z"></path>
@@ -199,6 +205,12 @@
             </svg>
             <span>وضع البطاقة</span>
           </button>
+          <button type="button" class="book-ctrl-btn book-switch-btn" id="bookToCustomModeBtn" title="التبديل إلى الوضع المخصّص" aria-label="التبديل إلى الوضع المخصّص">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"></path>
+            </svg>
+            <span>المخصّص</span>
+          </button>
         </div>
 
         <div class="book-reading-tools" role="group" aria-label="تخصيص القراءة">
@@ -251,6 +263,156 @@
 
         <div class="book-note-content" id="bookNoteContent"></div>
       </article>
+    </div>
+  </div>
+
+  <!-- Custom Reading Mode (3rd Mode: Study & Color Customization) -->
+  <div class="custom-read-overlay" id="customReadView" aria-hidden="true" role="dialog" aria-modal="true" aria-labelledby="customNoteTitle">
+    <header class="custom-topbar">
+      <div class="custom-topbar-inner">
+        <div class="custom-topbar-start">
+          <button type="button" class="custom-ctrl-btn custom-close-btn" id="closeCustomReadBtn" title="إغلاق الوضع المخصّص" aria-label="إغلاق الوضع المخصّص">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <line x1="18" y1="6" x2="6" y2="18"></line>
+              <line x1="6" y1="6" x2="18" y2="18"></line>
+            </svg>
+            <span class="custom-btn-label">إغلاق</span>
+          </button>
+
+          <button type="button" class="custom-ctrl-btn" id="customToCardModeBtn" title="التبديل إلى وضع البطاقة" aria-label="التبديل إلى وضع البطاقة">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <rect x="3" y="4" width="18" height="16" rx="3"></rect>
+              <line x1="7" y1="9" x2="17" y2="9"></line>
+              <line x1="7" y1="13" x2="13" y2="13"></line>
+            </svg>
+            <span>البطاقة</span>
+          </button>
+
+          <button type="button" class="custom-ctrl-btn" id="customToBookModeBtn" title="التبديل إلى وضع الكتاب" aria-label="التبديل إلى وضع الكتاب">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"></path>
+              <path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"></path>
+            </svg>
+            <span>الكتاب</span>
+          </button>
+        </div>
+
+        <div class="custom-topbar-end">
+          <div class="custom-font-controls" role="group" aria-label="حجم الخط">
+            <button type="button" class="custom-tool-btn" id="customFontDecBtn" title="تصغير الخط" aria-label="تصغير الخط">A-</button>
+            <button type="button" class="custom-tool-btn" id="customFontIncBtn" title="تكبير الخط" aria-label="تكبير الخط">A+</button>
+          </div>
+
+          <button type="button" class="custom-ctrl-btn custom-palette-toggle" id="customCustomizeToggleBtn" aria-expanded="false" aria-controls="customStylePanel" title="تخصيص الألوان" aria-label="تخصيص الألوان">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="13.5" cy="6.5" r=".5" fill="currentColor"></circle>
+              <circle cx="17.5" cy="10.5" r=".5" fill="currentColor"></circle>
+              <circle cx="8.5" cy="7.5" r=".5" fill="currentColor"></circle>
+              <circle cx="6.5" cy="12.5" r=".5" fill="currentColor"></circle>
+              <path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z"></path>
+            </svg>
+            <span>الألوان</span>
+          </button>
+
+          <button type="button" class="custom-icon-btn" id="customPinBtn" title="تثبيت الملاحظة" aria-label="تثبيت الملاحظة">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+              <path d="M16 12V4h1V2H7v2h1v8l-2 2v2h5v6l1 1 1-1v-6h5v-2l-2-2z"></path>
+            </svg>
+          </button>
+
+          <button type="button" class="custom-ctrl-btn custom-edit-btn" id="customEditBtn" title="تعديل الملاحظة" aria-label="تعديل الملاحظة">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M12 20h9"></path>
+              <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path>
+            </svg>
+            <span>تعديل</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Collapsible Color Customization Drawer -->
+      <div class="custom-style-panel" id="customStylePanel" hidden="">
+        <div class="custom-style-panel-inner">
+          <div class="custom-style-row">
+            <span class="custom-style-label">ألوان مريحة سريعة:</span>
+            <div class="custom-preset-list" id="customPresetList">
+              <button type="button" class="custom-preset-btn" data-bg="#f7f4eb" data-text="#26231d" title="كريمي هادئ">
+                <span class="custom-preset-swatch" style="background:#f7f4eb;color:#26231d">أ</span>
+                <span>كريمي</span>
+              </button>
+              <button type="button" class="custom-preset-btn" data-bg="#edf5ef" data-text="#1b2e22" title="نعناعي مريح">
+                <span class="custom-preset-swatch" style="background:#edf5ef;color:#1b2e22">أ</span>
+                <span>نعناعي</span>
+              </button>
+              <button type="button" class="custom-preset-btn" data-bg="#eef3f8" data-text="#1b2634" title="أزرق هادئ">
+                <span class="custom-preset-swatch" style="background:#eef3f8;color:#1b2634">أ</span>
+                <span>سماوي</span>
+              </button>
+              <button type="button" class="custom-preset-btn" data-bg="#22252b" data-text="#e6e9ef" title="رمادي ليلي">
+                <span class="custom-preset-swatch" style="background:#22252b;color:#e6e9ef">أ</span>
+                <span>رمادي</span>
+              </button>
+              <button type="button" class="custom-preset-btn" data-bg="#0f1419" data-text="#dce4ee" title="ليلي عميق">
+                <span class="custom-preset-swatch" style="background:#0f1419;color:#dce4ee">أ</span>
+                <span>ليلي</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="custom-style-controls-grid">
+            <label class="custom-color-field">
+              <span>لون الخلفية</span>
+              <input type="color" id="customBgColorInput" value="#f7f4eb" aria-label="لون خلفية القراءة">
+            </label>
+            <label class="custom-color-field">
+              <span>لون النص</span>
+              <input type="color" id="customTextColorInput" value="#26231d" aria-label="لون النص الأساسي">
+            </label>
+            <label class="custom-color-field">
+              <span>تمييز «...»</span>
+              <input type="color" id="customQuoteColorInput" value="#fde047" aria-label="لون تمييز النص بين علامتي التنصيص">
+            </label>
+            <label class="custom-color-field">
+              <span>تظليل ==...==</span>
+              <input type="color" id="customHighlightColorInput" value="#bbf7d0" aria-label="لون التظليل">
+            </label>
+          </div>
+
+          <div class="custom-style-footer">
+            <span class="custom-style-hint">اضغط مطوّلاً على أي كلمة (أو انقر مرتين) لتلوينها وحفظها للملاحظة.</span>
+            <button type="button" class="custom-reset-btn" id="customResetColorsBtn">إعادة الضبط</button>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <div class="custom-scroll-area" id="customScrollArea">
+      <article class="custom-page">
+        <div class="custom-title-row">
+          <span class="custom-note-icon" id="customNoteIcon" aria-hidden="true" hidden=""></span>
+          <h2 class="custom-note-title" id="customNoteTitle"></h2>
+        </div>
+
+        <div class="custom-meta-row" id="customMetaRow"></div>
+
+        <div class="custom-note-content" id="customNoteContent"></div>
+      </article>
+    </div>
+
+    <!-- Floating Mini Word Color Bar -->
+    <div class="custom-word-bar" id="customWordColorBar" role="toolbar" aria-label="تلوين الكلمة المحددة" hidden="">
+      <button type="button" class="custom-word-swatch" data-word-color="#fde047" style="background:#fde047" title="أصفر" aria-label="تلوين بالأصفر"></button>
+      <button type="button" class="custom-word-swatch" data-word-color="#fdba74" style="background:#fdba74" title="برتقالي" aria-label="تلوين بالبرتقالي"></button>
+      <button type="button" class="custom-word-swatch" data-word-color="#86efac" style="background:#86efac" title="أخضر" aria-label="تلوين بالأخضر"></button>
+      <button type="button" class="custom-word-swatch" data-word-color="#93c5fd" style="background:#93c5fd" title="أزرق" aria-label="تلوين بالأزرق"></button>
+      <button type="button" class="custom-word-swatch" data-word-color="#f9a8d4" style="background:#f9a8d4" title="وردي" aria-label="تلوين بالوردي"></button>
+      <button type="button" class="custom-word-remove" data-word-color="remove" title="إزالة اللون" aria-label="إزالة اللون">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <line x1="18" y1="6" x2="6" y2="18"></line>
+          <line x1="6" y1="6" x2="18" y2="18"></line>
+        </svg>
+        <span>إزالة</span>
+      </button>
     </div>
   </div>
 
@@ -395,21 +557,27 @@
 
         <div class="settings-group">
           <span class="field-label">وضع القراءة المفضّل</span>
-          <div class="segmented-2">
+          <div class="segmented-3">
             <button type="button" class="choice-card read-mode-btn active" data-read-mode="card">
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                 <rect x="3" y="4" width="18" height="16" rx="3"></rect>
                 <line x1="7" y1="9" x2="17" y2="9"></line>
                 <line x1="7" y1="13" x2="13" y2="13"></line>
               </svg>
-              وضع البطاقة
+              <span>البطاقة</span>
             </button>
             <button type="button" class="choice-card read-mode-btn" data-read-mode="book">
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                 <path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"></path>
                 <path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"></path>
               </svg>
-              وضع الكتاب
+              <span>الكتاب</span>
+            </button>
+            <button type="button" class="choice-card read-mode-btn" data-read-mode="custom">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"></path>
+              </svg>
+              <span>المخصّص</span>
             </button>
           </div>
         </div>
