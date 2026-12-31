@@ -35,3 +35,13 @@
 - **`sw.js`**: عامل الخدمة (Service Worker) للتخزين المؤقت والعمل دون اتصال.
 
 - **`icon-192.png`**, **`icon-512.png`**: أيقونات التطبيق.
+
+## حزمة أندرويد (Capacitor / Android)
+
+- **`package.json`**, **`package-lock.json`**: إعداد حزم `@capacitor/core` و `@capacitor/cli` و `@capacitor/android` مع أوامر `build:www` و `cap:sync`.
+- **`capacitor.config.json`**: إعدادات Capacitor (`appId: "com.mafakarti.notes"`, `appName: "مفكرتي"`, `webDir: "www"`).
+- **`scripts/copy-www.mjs`**: سكربت ينسخ ملفات الويب الحالية من الجذر (`index.html`, `styles.css`, `app.js`, `manifest.json`, `sw.js`, `icon-192.png`, `icon-512.png`) إلى مجلد `www/` أثناء البناء دون تعديل أو حذف ملفات الجذر الخاصة بـ GitHub Pages.
+- **`android/`**: مشروع أندرويد النظيف المولّد عبر Capacitor باسم «مفكرتي» ومعرّف `com.mafakarti.notes`.
+- **`.github/workflows/build-apk.yml`**: مسار GitHub Actions يبني تلقائياً ملف `app-debug.apk` ويرفعه كـ Artifact باسم `mafakarti-debug-apk` عند `workflow_dispatch` أو `push` على فرع `main`.
+- **`.gitignore`**: يستثني `node_modules/` و `www/` ومخرجات بناء Gradle داخل `android/`.
+

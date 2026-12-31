@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">مفكرتي</string>
+    <string name="title_activity_main">مفكرتي</string>
+    <string name="package_name">com.mafakarti.notes</string>
+    <string name="custom_url_scheme">com.mafakarti.notes</string>
+</resources>
