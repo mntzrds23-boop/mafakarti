@@ -4,4 +4,7 @@
     <string name="title_activity_main">مفكرتي</string>
     <string name="package_name">com.mafakarti.notes</string>
     <string name="custom_url_scheme">com.mafakarti.notes</string>
+    <string name="widget_name">مفكرتي - الملاحظات المثبّتة</string>
+    <string name="widget_description">عرض الملاحظات المثبّتة وقوائم المهام من تطبيق مفكرتي</string>
+    <string name="widget_empty_message">ثبّت أي ملاحظة داخل مفكرتي لتظهر هنا</string>
 </resources>

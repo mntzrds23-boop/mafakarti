@@ -24,6 +24,7 @@
 
 - **`app.js`**: منطق التطبيق الكامل (IIFE):
   - **التخزين (`Storage`)**: يحفظ البيانات تحت المفتاح `STORAGE_KEY = 'arabic_notes_app_v1'` متضمناً تفضيلات وضع القراءة داخل `settings` (`readMode`, `bookTheme`, `bookFontSize`, `customBgColor`, `customTextColor`, `customQuoteColor`, `customHighlightColor`, `customFontSize`) وتلوين الكلمات داخل `note.wordColors`.
+  - **مزامنة الويدجت (`syncWidgetIfNative`)**: تتحقق من `window.Capacitor?.isNativePlatform()` وتمرّر الملاحظات المثبّتة وغير المحذوفة إلى الجسر الأصلي `WidgetBridge.syncPinnedNotes({ notes })` عند بدء التشغيل وبعد أي حفظ أو تعديل أو تثبيت أو حذف أو استعادة أو استيراد دون التأثير على نسخة الويب.
   - **المظهر والتخطيط (`applyThemeAndLayout`, `sanitizeReadingSettings`, `syncThemeColorMeta`)**: يحدّث `data-theme` و `data-palette` وتخطيط الشبكة/القائمة وإعدادات وضع الكتاب (`data-book-theme`, `--book-font-size`) وإعدادات الوضع المخصّص (`--custom-bg`, `--custom-text`, `--custom-quote-bg`, `--custom-highlight-bg`, `--custom-font-size`) ولون `<meta name="theme-color">` ديناميكياً.
   - **العرض وروابط `@` (`renderSafeTextWithMentions`, `buildNoteCard`, `renderNotes`)**: يبني البطاقات ويفعّل روابط `@` للفتح في وضع القراءة المفضّل (`openNoteReadingView`).
   - **أوضاع القراءة الثلاثة (`openNoteReadingView`, `switchReadingMode`, `openReadModal`, `openBookRead`, `openCustomRead`, `renderCustomSafeText`, `openWordColorBar`, `applyWordColorChoice`, `toggleReadChecklistItem`)**: تدير وضع البطاقة (`#readModal`) ووضع الكتاب (`#bookReadView`) والوضع المخصّص (`#customReadView`) مع التبديل السريع بينها وحفظ الاختيار، ودعم العلامات التلقائية (`«...»`, `==...==`) وتلوين الكلمات بالضغط المطوّل/النقر المزدوج بأسلوب آمن ضد XSS مع إبقاء روابط `@` قابلة للنقر.
@@ -32,7 +33,7 @@
 
 - **`manifest.json`**: بيانات تطبيق الويب التقدمي (PWA) مع `theme_color: "#f4f6fa"` و `background_color: "#f4f6fa"` متناسقة مع خلفية التطبيق.
 
-- **`sw.js`**: عامل الخدمة (Service Worker) للتخزين المؤقت والعمل دون اتصال.
+- **`sw.js`**: عامل الخدمة (Service Worker) للتخزين المؤقت والعمل دون اتصال (`mafakrati-v8`).
 
 - **`icon-192.png`**, **`icon-512.png`**: أيقونات التطبيق.
 
@@ -41,7 +42,10 @@
 - **`package.json`**, **`package-lock.json`**: إعداد حزم `@capacitor/core` و `@capacitor/cli` و `@capacitor/android` مع أوامر `build:www` و `cap:sync`.
 - **`capacitor.config.json`**: إعدادات Capacitor (`appId: "com.mafakarti.notes"`, `appName: "مفكرتي"`, `webDir: "www"`).
 - **`scripts/copy-www.mjs`**: سكربت ينسخ ملفات الويب الحالية من الجذر (`index.html`, `styles.css`, `app.js`, `manifest.json`, `sw.js`, `icon-192.png`, `icon-512.png`) إلى مجلد `www/` أثناء البناء دون تعديل أو حذف ملفات الجذر الخاصة بـ GitHub Pages.
-- **`android/`**: مشروع أندرويد النظيف المولّد عبر Capacitor باسم «مفكرتي» ومعرّف `com.mafakarti.notes`.
+- **`android/`**: مشروع أندرويد النظيف المولّد عبر Capacitor باسم «مفكرتي» ومعرّف `com.mafakarti.notes`، ويتضمن ميزة **Home Screen Widget**:
+  - `WidgetBridgePlugin.java` و `MainActivity.java`: جسر Capacitor محلي يحفظ الملاحظات المثبّتة كـ `JSON` في `SharedPreferences` (`mafakarti_widget_prefs`) ويُطلق تحديث الويدجت فورياً.
+  - `MafakartiWidgetProvider.java` و `MafakartiWidgetService.java`: مزوّد وخدمة `RemoteViewsService` لعرض الملاحظات المثبّتة وقوائم المهام (`☐` / `☑`) أو رسالة التثبيت عند الفراغ، مع دعم RTL وتغيير الحجم وفتح التطبيق عند النقر.
+  - `res/layout/widget_mafakarti.xml`، `res/layout/widget_note_item.xml`، `res/xml/mafakarti_widget_info.xml`، `res/drawable/widget_*.xml`، و `AndroidManifest.xml`: واجهة الويدجت وتسجيله باسم «مفكرتي - الملاحظات المثبّتة».
 - **`.github/workflows/build-apk.yml`**: مسار GitHub Actions يبني تلقائياً ملف `app-debug.apk` ويرفعه كـ Artifact باسم `mafakarti-debug-apk` عند `workflow_dispatch` أو `push` على فرع `main`.
 - **`.gitignore`**: يستثني `node_modules/` و `www/` ومخرجات بناء Gradle داخل `android/`.
 

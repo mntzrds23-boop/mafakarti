@@ -185,12 +185,52 @@
         longPressTimer: null
       };
 
+      const syncWidgetIfNative = () => {
+        try {
+          const cap = window.Capacitor;
+          if (!cap || typeof cap.isNativePlatform !== 'function' || !cap.isNativePlatform()) {
+            return;
+          }
+          const widgetBridge = cap.Plugins && cap.Plugins.WidgetBridge;
+          if (!widgetBridge || typeof widgetBridge.syncPinnedNotes !== 'function') {
+            return;
+          }
+
+          const pinnedNotes = state.notes
+            .filter((n) => n && n.pinned && !isNoteDeleted(n))
+            .sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0))
+            .map((n) => ({
+              id: String(n.id || ''),
+              title: String(n.title || ''),
+              content: String(n.content || ''),
+              isChecklist: n.format === 'checklist',
+              checklistItems: Array.isArray(n.items)
+                ? n.items.map((item) => ({
+                    id: String(item.id || ''),
+                    text: String(item.text || ''),
+                    done: Boolean(item.done)
+                  }))
+                : [],
+              category: String(n.category || ''),
+              icon: String(n.icon || ''),
+              updatedAt: Number(n.updatedAt) || 0
+            }));
+
+          Promise.resolve(widgetBridge.syncPinnedNotes({ notes: pinnedNotes })).catch(() => {
+            /* Ignore native widget sync errors */
+          });
+        } catch {
+          /* Graceful fallback on web or unsupported environments */
+        }
+      };
+
       const persistState = () => {
         Storage.save({
           initialized: true,
           notes: state.notes,
           settings: state.settings
         });
+        syncWidgetIfNative();
       };
 
       /* =========================================
@@ -2616,4 +2656,5 @@
       ========================================= */
       applyThemeAndLayout();
       renderNotes();
+      syncWidgetIfNative();
     })();
