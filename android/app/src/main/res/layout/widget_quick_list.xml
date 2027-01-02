@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
-    android:id="@+id/notion_widget_root"
+    android:id="@+id/quick_list_widget_root"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@drawable/widget_bg_notion"
+    android:background="@drawable/widget_bg_purple_dark"
     android:layoutDirection="rtl">
 
     <LinearLayout
@@ -16,9 +16,9 @@
         android:paddingEnd="14dp"
         android:paddingBottom="10dp">
 
-        <!-- Minimal Notion Header -->
+        <!-- Quick List Header -->
         <LinearLayout
-            android:id="@+id/notion_header"
+            android:id="@+id/quick_list_header"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:gravity="center_vertical"
@@ -27,14 +27,14 @@
             android:paddingBottom="8dp">
 
             <ImageView
-                android:id="@+id/notion_logo"
+                android:id="@+id/quick_list_logo"
                 android:layout_width="16dp"
                 android:layout_height="16dp"
                 android:contentDescription="@string/app_name"
                 android:src="@drawable/mafakarti_logo" />
 
             <TextView
-                android:id="@+id/notion_header_title"
+                android:id="@+id/quick_list_header_title"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_marginStart="7dp"
@@ -43,34 +43,34 @@
                 android:maxLines="1"
                 android:text="المفضلات"
                 android:textAlignment="viewStart"
-                android:textColor="#9B9B9B"
+                android:textColor="#A5B4FC"
                 android:textDirection="rtl"
                 android:textSize="13sp"
                 android:textStyle="bold" />
         </LinearLayout>
 
-        <!-- Spacious Pages List -->
+        <!-- Notes List -->
         <ListView
-            android:id="@+id/notion_notes_list"
+            android:id="@+id/quick_list_notes_list"
             android:layout_width="match_parent"
             android:layout_height="0dp"
             android:layout_weight="1"
             android:clipToPadding="false"
             android:divider="@android:color/transparent"
-            android:dividerHeight="4dp"
+            android:dividerHeight="5dp"
             android:paddingBottom="44dp"
             android:scrollbars="none" />
 
         <!-- Empty State -->
         <TextView
-            android:id="@+id/notion_empty_view"
+            android:id="@+id/quick_list_empty_view"
             android:layout_width="match_parent"
             android:layout_height="0dp"
             android:layout_weight="1"
             android:gravity="center"
             android:padding="12dp"
             android:text="لا توجد ملاحظات مطابقة حالياً"
-            android:textColor="#9B9B9B"
+            android:textColor="#A5B4FC"
             android:textDirection="rtl"
             android:textSize="13sp"
             android:visibility="gone" />
@@ -78,12 +78,12 @@
 
     <!-- Floating Circular (+) Button -->
     <TextView
-        android:id="@+id/notion_fab_add"
+        android:id="@+id/quick_list_fab_add"
         android:layout_width="40dp"
         android:layout_height="40dp"
         android:layout_gravity="bottom|end"
         android:layout_margin="12dp"
-        android:background="@drawable/widget_notion_fab_bg"
+        android:background="@drawable/widget_quick_list_fab_purple"
         android:gravity="center"
         android:includeFontPadding="false"
         android:text="+"

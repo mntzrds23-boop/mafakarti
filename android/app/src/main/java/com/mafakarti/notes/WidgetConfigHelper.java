@@ -5,6 +5,10 @@ import android.content.Context;
 import android.content.SharedPreferences;
 import android.graphics.Color;
 import android.os.Bundle;
+import android.text.SpannableStringBuilder;
+import android.text.Spanned;
+import android.text.style.ForegroundColorSpan;
+import android.text.style.StrikethroughSpan;
 
 import org.json.JSONArray;
 import org.json.JSONException;
@@ -19,7 +23,9 @@ import java.util.Set;
 
 public final class WidgetConfigHelper {
 
-    public static final String THEME_NOTION = "notion";
+    public static final String THEME_PURPLE_DARK = "purple_dark";
+    public static final String THEME_LAVENDER = "lavender";
+    public static final String THEME_CHARCOAL = "charcoal";
     public static final String THEME_CREAM = "cream";
     public static final String THEME_DARK = "dark";
     public static final String THEME_YELLOW = "yellow";
@@ -28,10 +34,16 @@ public final class WidgetConfigHelper {
     public static final String THEME_GLASS_DARK = "glass_dark";
     public static final String THEME_WHITE = "white";
 
+    // Note widget styles
     public static final String STYLE_CLASSIC = "classic";
     public static final String STYLE_MINIMAL = "minimal";
     public static final String STYLE_STICKY = "sticky";
     public static final String STYLE_GLASS = "glass";
+
+    // Quick List widget styles
+    public static final String QL_STYLE_CARDS = "cards";
+    public static final String QL_STYLE_COMPACT = "compact";
+    public static final String QL_STYLE_BADGES = "badges";
 
     public static final String FONT_SMALL = "small";
     public static final String FONT_MEDIUM = "medium";
@@ -47,6 +59,7 @@ public final class WidgetConfigHelper {
 
     private static final String KEY_THEME_PREFIX = "widget_theme_";
     private static final String KEY_STYLE_PREFIX = "widget_style_";
+    private static final String KEY_QL_STYLE_PREFIX = "widget_ql_style_";
     private static final String KEY_NOTE_ID_PREFIX = "widget_note_id_";
     private static final String KEY_FONT_PREFIX = "widget_font_";
     private static final String KEY_HEADER_PREFIX = "widget_header_";
@@ -60,11 +73,12 @@ public final class WidgetConfigHelper {
     public static class WidgetConfig {
         public String theme = THEME_CREAM;
         public String style = STYLE_CLASSIC;
+        public String quickListStyle = QL_STYLE_CARDS;
         public String noteId = "";
         public String fontSize = FONT_MEDIUM;
         public boolean showHeader = true;
 
-        // Notion-style specific options
+        // Quick List widget specific options
         public String customTitle = "المفضلات";
         public String filterMode = FILTER_PINNED;
         public String filterCategory = "";
@@ -79,6 +93,8 @@ public final class WidgetConfigHelper {
         public final int mutedColor;
         public final int accentColor;
         public final int badgeBgRes;
+        public final int fabBgRes;
+        public final int dividerColor;
         public final boolean isDark;
 
         public ThemeColors(
@@ -89,6 +105,8 @@ public final class WidgetConfigHelper {
                 int mutedColor,
                 int accentColor,
                 int badgeBgRes,
+                int fabBgRes,
+                int dividerColor,
                 boolean isDark
         ) {
             this.rootBgRes = rootBgRes;
@@ -98,6 +116,8 @@ public final class WidgetConfigHelper {
             this.mutedColor = mutedColor;
             this.accentColor = accentColor;
             this.badgeBgRes = badgeBgRes;
+            this.fabBgRes = fabBgRes;
+            this.dividerColor = dividerColor;
             this.isDark = isDark;
         }
     }
@@ -133,11 +153,23 @@ public final class WidgetConfigHelper {
         }
     }
 
-    public static WidgetConfig loadConfig(Context context, int appWidgetId, boolean isNotionDefault) {
+    public static String normalizeTheme(String rawTheme, boolean isQuickListDefault) {
+        if (rawTheme == null || rawTheme.isEmpty()) {
+            return isQuickListDefault ? THEME_PURPLE_DARK : THEME_CREAM;
+        }
+        // Backward compatibility for any previously saved widget preference
+        if ("notion".equals(rawTheme)) {
+            return THEME_CHARCOAL;
+        }
+        return rawTheme;
+    }
+
+    public static WidgetConfig loadConfig(Context context, int appWidgetId, boolean isQuickListDefault) {
         WidgetConfig cfg = new WidgetConfig();
-        if (isNotionDefault) {
-            cfg.theme = THEME_NOTION;
+        if (isQuickListDefault) {
+            cfg.theme = THEME_PURPLE_DARK;
             cfg.fontSize = FONT_MEDIUM;
+            cfg.quickListStyle = QL_STYLE_CARDS;
         }
         if (appWidgetId == AppWidgetManager.INVALID_APPWIDGET_ID) {
             return cfg;
@@ -146,11 +178,13 @@ public final class WidgetConfigHelper {
                 WidgetBridgePlugin.PREFS_NAME,
                 Context.MODE_PRIVATE
         );
-        cfg.theme = prefs.getString(
+        String rawTheme = prefs.getString(
                 KEY_THEME_PREFIX + appWidgetId,
-                isNotionDefault ? THEME_NOTION : THEME_CREAM
+                isQuickListDefault ? THEME_PURPLE_DARK : THEME_CREAM
         );
+        cfg.theme = normalizeTheme(rawTheme, isQuickListDefault);
         cfg.style = prefs.getString(KEY_STYLE_PREFIX + appWidgetId, STYLE_CLASSIC);
+        cfg.quickListStyle = prefs.getString(KEY_QL_STYLE_PREFIX + appWidgetId, QL_STYLE_CARDS);
         cfg.noteId = prefs.getString(KEY_NOTE_ID_PREFIX + appWidgetId, "");
         cfg.fontSize = prefs.getString(KEY_FONT_PREFIX + appWidgetId, FONT_MEDIUM);
         cfg.showHeader = prefs.getBoolean(KEY_HEADER_PREFIX + appWidgetId, true);
@@ -172,6 +206,7 @@ public final class WidgetConfigHelper {
         prefs.edit()
                 .putString(KEY_THEME_PREFIX + appWidgetId, cfg.theme)
                 .putString(KEY_STYLE_PREFIX + appWidgetId, cfg.style)
+                .putString(KEY_QL_STYLE_PREFIX + appWidgetId, cfg.quickListStyle == null ? QL_STYLE_CARDS : cfg.quickListStyle)
                 .putString(KEY_NOTE_ID_PREFIX + appWidgetId, cfg.noteId == null ? "" : cfg.noteId)
                 .putString(KEY_FONT_PREFIX + appWidgetId, cfg.fontSize)
                 .putBoolean(KEY_HEADER_PREFIX + appWidgetId, cfg.showHeader)
@@ -190,6 +225,7 @@ public final class WidgetConfigHelper {
         prefs.edit()
                 .remove(KEY_THEME_PREFIX + appWidgetId)
                 .remove(KEY_STYLE_PREFIX + appWidgetId)
+                .remove(KEY_QL_STYLE_PREFIX + appWidgetId)
                 .remove(KEY_NOTE_ID_PREFIX + appWidgetId)
                 .remove(KEY_FONT_PREFIX + appWidgetId)
                 .remove(KEY_HEADER_PREFIX + appWidgetId)
@@ -217,38 +253,72 @@ public final class WidgetConfigHelper {
 
     public static int resolveDynamicMaxLines(Bundle options, boolean showHeader, float bodySp) {
         int minH = options != null ? options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, 150) : 150;
-        int overhead = showHeader ? 82 : 52;
+        int overhead = showHeader ? 86 : 56;
         int availableDp = Math.max(40, minH - overhead);
         float lineHeightDp = bodySp * 1.45f;
         return Math.max(3, Math.min(18, Math.round(availableDp / lineHeightDp)));
     }
 
     public static int resolveDynamicChecklistCount(Bundle options, boolean showHeader, float bodySp) {
-        return resolveDynamicMaxLines(options, showHeader, bodySp);
+        int minH = options != null ? options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, 150) : 150;
+        int overhead = showHeader ? 92 : 62;
+        int availableDp = Math.max(40, minH - overhead);
+        float rowHeightDp = Math.max(26f, bodySp * 2.0f);
+        return Math.max(2, Math.min(10, Math.round(availableDp / rowHeightDp)));
     }
 
     public static ThemeColors resolveThemeColors(WidgetConfig cfg) {
-        String effectiveTheme = cfg != null ? cfg.theme : THEME_CREAM;
+        String effectiveTheme = normalizeTheme(cfg != null ? cfg.theme : THEME_CREAM, false);
         String style = cfg != null ? cfg.style : STYLE_CLASSIC;
 
         if (STYLE_GLASS.equals(style)
                 && !THEME_GLASS_LIGHT.equals(effectiveTheme)
                 && !THEME_GLASS_DARK.equals(effectiveTheme)) {
-            effectiveTheme = (THEME_DARK.equals(effectiveTheme) || THEME_NOTION.equals(effectiveTheme))
+            effectiveTheme = (THEME_DARK.equals(effectiveTheme)
+                    || THEME_CHARCOAL.equals(effectiveTheme)
+                    || THEME_PURPLE_DARK.equals(effectiveTheme))
                     ? THEME_GLASS_DARK
                     : THEME_GLASS_LIGHT;
         }
 
         switch (effectiveTheme) {
-            case THEME_NOTION:
+            case THEME_PURPLE_DARK:
                 return new ThemeColors(
-                        R.drawable.widget_bg_notion,
-                        R.drawable.widget_card_notion,
+                        R.drawable.widget_bg_purple_dark,
+                        R.drawable.widget_card_purple_dark,
+                        Color.parseColor("#EEF2FF"),
+                        Color.parseColor("#C7D2FE"),
+                        Color.parseColor("#A5B4FC"),
+                        Color.parseColor("#A5B4FC"),
+                        R.drawable.widget_badge_purple_dark,
+                        R.drawable.widget_quick_list_fab_purple,
+                        Color.parseColor("#336366F1"),
+                        true
+                );
+            case THEME_LAVENDER:
+                return new ThemeColors(
+                        R.drawable.widget_bg_lavender,
+                        R.drawable.widget_card_lavender,
+                        Color.parseColor("#1E1B4B"),
+                        Color.parseColor("#3730A3"),
+                        Color.parseColor("#6366F1"),
+                        Color.parseColor("#4F46E5"),
+                        R.drawable.widget_badge_lavender,
+                        R.drawable.widget_quick_list_fab_purple,
+                        Color.parseColor("#334F46E5"),
+                        false
+                );
+            case THEME_CHARCOAL:
+                return new ThemeColors(
+                        R.drawable.widget_bg_charcoal,
+                        R.drawable.widget_card_charcoal,
                         Color.parseColor("#ECECEC"),
                         Color.parseColor("#D1D5DB"),
                         Color.parseColor("#9B9B9B"),
                         Color.parseColor("#E5E7EB"),
                         R.drawable.widget_badge_dark,
+                        R.drawable.widget_quick_list_fab_dark,
+                        Color.parseColor("#26FFFFFF"),
                         true
                 );
             case THEME_DARK:
@@ -260,6 +330,8 @@ public final class WidgetConfigHelper {
                         Color.parseColor("#9CA3AF"),
                         Color.parseColor("#A5B4FC"),
                         R.drawable.widget_badge_dark,
+                        R.drawable.widget_quick_list_fab_dark,
+                        Color.parseColor("#26FFFFFF"),
                         true
                 );
             case THEME_YELLOW:
@@ -271,6 +343,8 @@ public final class WidgetConfigHelper {
                         Color.parseColor("#854D0E"),
                         Color.parseColor("#92400E"),
                         R.drawable.widget_badge_yellow,
+                        R.drawable.widget_quick_list_fab_light,
+                        Color.parseColor("#2678350F"),
                         false
                 );
             case THEME_SAGE:
@@ -282,6 +356,8 @@ public final class WidgetConfigHelper {
                         Color.parseColor("#527565"),
                         Color.parseColor("#047857"),
                         R.drawable.widget_badge_sage,
+                        R.drawable.widget_quick_list_fab_light,
+                        Color.parseColor("#26047857"),
                         false
                 );
             case THEME_GLASS_LIGHT:
@@ -293,6 +369,8 @@ public final class WidgetConfigHelper {
                         Color.parseColor("#4B5563"),
                         Color.parseColor("#4F46E5"),
                         R.drawable.widget_badge_bg,
+                        R.drawable.widget_quick_list_fab_purple,
+                        Color.parseColor("#26111827"),
                         false
                 );
             case THEME_GLASS_DARK:
@@ -304,6 +382,8 @@ public final class WidgetConfigHelper {
                         Color.parseColor("#D1D5DB"),
                         Color.parseColor("#C7D2FE"),
                         R.drawable.widget_badge_dark,
+                        R.drawable.widget_quick_list_fab_purple,
+                        Color.parseColor("#33FFFFFF"),
                         true
                 );
             case THEME_WHITE:
@@ -315,6 +395,8 @@ public final class WidgetConfigHelper {
                         Color.parseColor("#6B7280"),
                         Color.parseColor("#4F46E5"),
                         R.drawable.widget_badge_bg,
+                        R.drawable.widget_quick_list_fab_light,
+                        Color.parseColor("#1F111827"),
                         false
                 );
             case THEME_CREAM:
@@ -327,6 +409,8 @@ public final class WidgetConfigHelper {
                         Color.parseColor("#7D6E5D"),
                         Color.parseColor("#B45309"),
                         R.drawable.widget_badge_cream,
+                        R.drawable.widget_quick_list_fab_light,
+                        Color.parseColor("#263B3126"),
                         false
                 );
         }
@@ -410,7 +494,7 @@ public final class WidgetConfigHelper {
         return result;
     }
 
-    public static List<PinnedNote> loadNotesForNotion(Context context, WidgetConfig cfg) {
+    public static List<PinnedNote> loadNotesForQuickList(Context context, WidgetConfig cfg) {
         List<PinnedNote> all = loadAllNotes(context);
         List<PinnedNote> result = new ArrayList<>();
         if (cfg == null) {
@@ -497,5 +581,68 @@ public final class WidgetConfigHelper {
             return sb.toString();
         }
         return note.content;
+    }
+
+    public static CharSequence buildStyledSnippet(PinnedNote note, int maxChecklistItems, ThemeColors colors) {
+        if (note == null) return "";
+        if (!note.isChecklist) {
+            return note.content;
+        }
+        JSONArray items = note.checklistItems;
+        if (items == null || items.length() == 0) return "";
+
+        SpannableStringBuilder ssb = new SpannableStringBuilder();
+        int limit = Math.min(items.length(), Math.max(1, maxChecklistItems));
+        int added = 0;
+        for (int i = 0; i < items.length() && added < limit; i++) {
+            JSONObject item = items.optJSONObject(i);
+            if (item == null) continue;
+            String text = item.optString("text", "").trim();
+            if (text.isEmpty()) continue;
+            boolean done = item.optBoolean("done", false);
+            if (ssb.length() > 0) {
+                ssb.append("\n");
+            }
+            int boxStart = ssb.length();
+            ssb.append(done ? "☑ " : "☐ ");
+            int textStart = ssb.length();
+            ssb.append(text);
+            int textEnd = ssb.length();
+
+            if (colors != null) {
+                ssb.setSpan(
+                        new ForegroundColorSpan(done ? colors.accentColor : colors.bodyColor),
+                        boxStart,
+                        textStart,
+                        Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
+                );
+                if (done) {
+                    ssb.setSpan(
+                            new ForegroundColorSpan(colors.mutedColor),
+                            textStart,
+                            textEnd,
+                            Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
+                    );
+                    ssb.setSpan(
+                            new StrikethroughSpan(),
+                            textStart,
+                            textEnd,
+                            Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
+                    );
+                } else {
+                    ssb.setSpan(
+                            new ForegroundColorSpan(colors.bodyColor),
+                            textStart,
+                            textEnd,
+                            Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
+                    );
+                }
+            }
+            added++;
+        }
+        if (items.length() > limit && ssb.length() > 0) {
+            ssb.append("\n…");
+        }
+        return ssb;
     }
 }

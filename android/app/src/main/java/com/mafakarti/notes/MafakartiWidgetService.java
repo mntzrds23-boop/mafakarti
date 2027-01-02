@@ -98,8 +98,8 @@ public class MafakartiWidgetService extends RemoteViewsService {
 
             int maxLines = sizeTier == WidgetConfigHelper.SIZE_LARGE ? 6 : 4;
             int maxChecklist = sizeTier == WidgetConfigHelper.SIZE_LARGE ? 6 : 4;
-            String snippet = WidgetConfigHelper.buildSnippet(note, maxChecklist);
-            if (snippet.isEmpty()) {
+            CharSequence snippet = WidgetConfigHelper.buildStyledSnippet(note, maxChecklist, colors);
+            if (snippet.length() == 0) {
                 row.setViewVisibility(R.id.widget_item_snippet, View.GONE);
             } else {
                 row.setViewVisibility(R.id.widget_item_snippet, View.VISIBLE);

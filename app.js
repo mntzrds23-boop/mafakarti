@@ -2646,12 +2646,73 @@
         }
       };
 
-      ['pinWidgetBtn', 'pinTallWidgetBtn', 'pinNotionWidgetBtn'].forEach((btnId) => {
+      ['pinWidgetBtn', 'pinTallWidgetBtn', 'pinQuickListWidgetBtn'].forEach((btnId) => {
         const btn = document.getElementById(btnId);
         if (btn) {
           btn.addEventListener('click', () => requestPinWidgetType(btn.dataset.widgetType));
         }
       });
+
+      const applyPendingWidgetTogglesIfNative = async () => {
+        try {
+          const cap = window.Capacitor;
+          if (!cap || typeof cap.isNativePlatform !== 'function' || !cap.isNativePlatform()) {
+            return false;
+          }
+          const widgetBridge = cap.Plugins && cap.Plugins.WidgetBridge;
+          if (!widgetBridge || typeof widgetBridge.getAndClearPendingToggles !== 'function') {
+            return false;
+          }
+          const res = await widgetBridge.getAndClearPendingToggles();
+          const toggles = res && Array.isArray(res.toggles) ? res.toggles : [];
+          if (toggles.length === 0) return false;
+
+          let changed = false;
+          const touchedNoteIds = new Set();
+
+          toggles.forEach((entry) => {
+            if (!entry || !entry.noteId) return;
+            const note = state.notes.find((n) => n && n.id === entry.noteId && !isNoteDeleted(n));
+            if (!note || note.format !== 'checklist' || !Array.isArray(note.items)) return;
+
+            let target = null;
+            if (entry.itemId) {
+              target = note.items.find((it) => it && it.id === entry.itemId);
+            }
+            if (!target && typeof entry.itemIndex === 'number' && entry.itemIndex >= 0 && entry.itemIndex < note.items.length) {
+              target = note.items[entry.itemIndex];
+            }
+            if (!target) return;
+
+            target.done = Boolean(entry.done);
+            note.updatedAt = Math.max(Number(note.updatedAt) || 0, Number(entry.updatedAt) || Date.now());
+            touchedNoteIds.add(note.id);
+            changed = true;
+          });
+
+          if (changed) {
+            Storage.save({
+              initialized: true,
+              notes: state.notes,
+              settings: state.settings
+            });
+            renderNotes();
+            if (state.readingNoteId && touchedNoteIds.has(state.readingNoteId)) {
+              if (els.customReadView.classList.contains('open')) {
+                openCustomRead(state.readingNoteId);
+              } else if (els.bookReadView.classList.contains('open')) {
+                openBookRead(state.readingNoteId);
+              } else if (els.readModal.classList.contains('open')) {
+                openReadModal(state.readingNoteId);
+              }
+            }
+            syncWidgetIfNative();
+          }
+          return changed;
+        } catch {
+          return false;
+        }
+      };
 
       const consumeWidgetActionIfNative = async () => {
         try {
@@ -2685,10 +2746,23 @@
         }
       };
 
-      window.addEventListener('mafakartiWidgetAction', consumeWidgetActionIfNative);
-      document.addEventListener('visibilitychange', () => {
-        if (!document.hidden) consumeWidgetActionIfNative();
+      const syncFromNativeResume = async () => {
+        await applyPendingWidgetTogglesIfNative();
+        await consumeWidgetActionIfNative();
+      };
+
+      window.addEventListener('mafakartiWidgetAction', syncFromNativeResume);
+      window.addEventListener('focus', () => {
+        applyPendingWidgetTogglesIfNative();
       });
+      document.addEventListener('visibilitychange', () => {
+        if (!document.hidden) syncFromNativeResume();
+      });
+      if (window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.App && typeof window.Capacitor.Plugins.App.addListener === 'function') {
+        window.Capacitor.Plugins.App.addListener('appStateChange', ({ isActive }) => {
+          if (isActive) syncFromNativeResume();
+        });
+      }
 
       els.exportZipBtn.addEventListener('click', exportProjectZip);
       els.exportJsonBtn.addEventListener('click', exportNotesJson);
@@ -2733,6 +2807,11 @@
       }
       applyThemeAndLayout();
       renderNotes();
-      syncWidgetIfNative();
-      consumeWidgetActionIfNative();
+      (async () => {
+        const applied = await applyPendingWidgetTogglesIfNative();
+        if (!applied) {
+          syncWidgetIfNative();
+        }
+        await consumeWidgetActionIfNative();
+      })();
     })();

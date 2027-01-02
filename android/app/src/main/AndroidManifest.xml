@@ -50,6 +50,7 @@
             android:label="@string/widget_name">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="com.mafakarti.notes.ACTION_TOGGLE_CHECKLIST_ITEM" />
             </intent-filter>
             <meta-data
                 android:name="android.appwidget.provider"
@@ -62,6 +63,7 @@
             android:label="@string/widget_tall_name">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="com.mafakarti.notes.ACTION_TOGGLE_CHECKLIST_ITEM" />
             </intent-filter>
             <meta-data
                 android:name="android.appwidget.provider"
@@ -69,15 +71,15 @@
         </receiver>
 
         <receiver
-            android:name=".NotionStyleWidgetProvider"
+            android:name=".QuickListWidgetProvider"
             android:exported="true"
-            android:label="@string/widget_notion_name">
+            android:label="@string/widget_quick_list_name">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
             </intent-filter>
             <meta-data
                 android:name="android.appwidget.provider"
-                android:resource="@xml/mafakarti_notion_widget_info" />
+                android:resource="@xml/mafakarti_quick_list_widget_info" />
         </receiver>
 
         <service
@@ -86,7 +88,7 @@
             android:permission="android.permission.BIND_REMOTEVIEWS" />
 
         <service
-            android:name=".NotionStyleWidgetService"
+            android:name=".QuickListWidgetService"
             android:exported="false"
             android:permission="android.permission.BIND_REMOTEVIEWS" />
     </application>

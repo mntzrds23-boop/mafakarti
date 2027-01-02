@@ -6,15 +6,46 @@ import android.appwidget.AppWidgetProvider;
 import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
+import android.graphics.Paint;
 import android.net.Uri;
 import android.os.Bundle;
 import android.util.TypedValue;
 import android.view.View;
 import android.widget.RemoteViews;
 
+import org.json.JSONArray;
+import org.json.JSONObject;
+
 import java.util.List;
 
 public class MafakartiWidgetProvider extends AppWidgetProvider {
+
+    public static final String ACTION_TOGGLE_CHECKLIST_ITEM =
+            "com.mafakarti.notes.ACTION_TOGGLE_CHECKLIST_ITEM";
+    public static final String EXTRA_ITEM_ID = "mafakarti_item_id";
+    public static final String EXTRA_ITEM_INDEX = "mafakarti_item_index";
+
+    @Override
+    public void onReceive(Context context, Intent intent) {
+        if (intent != null && ACTION_TOGGLE_CHECKLIST_ITEM.equals(intent.getAction())) {
+            String noteId = intent.getStringExtra(WidgetBridgePlugin.EXTRA_NOTE_ID);
+            String itemId = intent.getStringExtra(EXTRA_ITEM_ID);
+            int itemIndex = intent.getIntExtra(EXTRA_ITEM_INDEX, -1);
+
+            boolean changed = WidgetBridgePlugin.toggleChecklistItemInPrefs(
+                    context,
+                    noteId,
+                    itemId,
+                    itemIndex
+            );
+            if (changed) {
+                notifyAllWidgets(context);
+                QuickListWidgetProvider.notifyAllWidgets(context);
+            }
+            return;
+        }
+        super.onReceive(context, intent);
+    }
 
     @Override
     public void onUpdate(Context context, AppWidgetManager appWidgetManager, int[] appWidgetIds) {
@@ -64,11 +95,6 @@ public class MafakartiWidgetProvider extends AppWidgetProvider {
             updateSingleWidget(context, appWidgetManager, appWidgetId);
         }
         appWidgetManager.notifyAppWidgetViewDataChanged(appWidgetIds, R.id.widget_notes_list);
-
-        Intent updateIntent = new Intent(context, providerClass);
-        updateIntent.setAction(AppWidgetManager.ACTION_APPWIDGET_UPDATE);
-        updateIntent.putExtra(AppWidgetManager.EXTRA_APPWIDGET_IDS, appWidgetIds);
-        context.sendBroadcast(updateIntent);
     }
 
     public static void updateSingleWidget(
@@ -131,6 +157,7 @@ public class MafakartiWidgetProvider extends AppWidgetProvider {
                     PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE
             );
             views.setOnClickPendingIntent(R.id.widget_root, singlePending);
+            views.setOnClickPendingIntent(R.id.widget_single_title, singlePending);
 
             if (minimalOrSticky || sizeTier == WidgetConfigHelper.SIZE_SMALL) {
                 views.setInt(R.id.widget_single_container, "setBackgroundResource", 0);
@@ -160,15 +187,97 @@ public class MafakartiWidgetProvider extends AppWidgetProvider {
             int maxLines = WidgetConfigHelper.resolveDynamicMaxLines(options, showHeader, bodySp);
             int maxChecklist = WidgetConfigHelper.resolveDynamicChecklistCount(options, showHeader, bodySp);
 
-            String snippet = WidgetConfigHelper.buildSnippet(note, maxChecklist);
-            if (snippet.isEmpty()) {
+            views.removeAllViews(R.id.widget_single_checklist_container);
+
+            if (note.isChecklist && note.checklistItems != null && note.checklistItems.length() > 0) {
                 views.setViewVisibility(R.id.widget_single_snippet, View.GONE);
+                views.setViewVisibility(R.id.widget_single_checklist_container, View.VISIBLE);
+
+                JSONArray items = note.checklistItems;
+                int limit = Math.min(items.length(), Math.max(1, maxChecklist));
+                int added = 0;
+
+                for (int i = 0; i < items.length() && added < limit; i++) {
+                    JSONObject item = items.optJSONObject(i);
+                    if (item == null) continue;
+                    String text = item.optString("text", "").trim();
+                    if (text.isEmpty()) continue;
+                    String itemId = item.optString("id", "");
+                    boolean done = item.optBoolean("done", false);
+
+                    RemoteViews row = new RemoteViews(
+                            context.getPackageName(),
+                            R.layout.widget_checklist_item
+                    );
+                    row.setTextViewText(R.id.check_item_box, done ? "☑" : "☐");
+                    row.setTextColor(
+                            R.id.check_item_box,
+                            done ? colors.accentColor : colors.bodyColor
+                    );
+                    row.setTextViewTextSize(
+                            R.id.check_item_box,
+                            TypedValue.COMPLEX_UNIT_SP,
+                            Math.min(18f, bodySp + 2f)
+                    );
+
+                    row.setTextViewText(R.id.check_item_text, text);
+                    row.setTextColor(
+                            R.id.check_item_text,
+                            done ? colors.mutedColor : colors.bodyColor
+                    );
+                    row.setTextViewTextSize(
+                            R.id.check_item_text,
+                            TypedValue.COMPLEX_UNIT_SP,
+                            bodySp
+                    );
+                    int paintFlags = done
+                            ? (Paint.ANTI_ALIAS_FLAG | Paint.STRIKE_THRU_TEXT_FLAG)
+                            : Paint.ANTI_ALIAS_FLAG;
+                    row.setInt(R.id.check_item_text, "setPaintFlags", paintFlags);
+
+                    Intent toggleIntent = new Intent(context, MafakartiWidgetProvider.class);
+                    toggleIntent.setAction(ACTION_TOGGLE_CHECKLIST_ITEM);
+                    toggleIntent.putExtra(WidgetBridgePlugin.EXTRA_NOTE_ID, note.id);
+                    toggleIntent.putExtra(EXTRA_ITEM_ID, itemId);
+                    toggleIntent.putExtra(EXTRA_ITEM_INDEX, i);
+
+                    int requestCode = (appWidgetId + ":" + note.id + ":" + itemId + ":" + i).hashCode();
+                    PendingIntent togglePending = PendingIntent.getBroadcast(
+                            context,
+                            requestCode,
+                            toggleIntent,
+                            PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE
+                    );
+                    row.setOnClickPendingIntent(R.id.check_item_row, togglePending);
+
+                    views.addView(R.id.widget_single_checklist_container, row);
+                    added++;
+                }
+
+                if (items.length() > limit) {
+                    RemoteViews moreRow = new RemoteViews(
+                            context.getPackageName(),
+                            R.layout.widget_checklist_item
+                    );
+                    moreRow.setViewVisibility(R.id.check_item_box, View.GONE);
+                    moreRow.setTextViewText(R.id.check_item_text, "… عرض الكل داخل التطبيق");
+                    moreRow.setTextColor(R.id.check_item_text, colors.mutedColor);
+                    moreRow.setTextViewTextSize(R.id.check_item_text, TypedValue.COMPLEX_UNIT_SP, bodySp - 1.5f);
+                    moreRow.setOnClickPendingIntent(R.id.check_item_row, singlePending);
+                    views.addView(R.id.widget_single_checklist_container, moreRow);
+                }
             } else {
-                views.setViewVisibility(R.id.widget_single_snippet, View.VISIBLE);
-                views.setTextViewText(R.id.widget_single_snippet, snippet);
-                views.setTextColor(R.id.widget_single_snippet, colors.bodyColor);
-                views.setTextViewTextSize(R.id.widget_single_snippet, TypedValue.COMPLEX_UNIT_SP, bodySp);
-                views.setInt(R.id.widget_single_snippet, "setMaxLines", maxLines);
+                views.setViewVisibility(R.id.widget_single_checklist_container, View.GONE);
+                CharSequence snippet = WidgetConfigHelper.buildStyledSnippet(note, maxChecklist, colors);
+                if (snippet.length() == 0) {
+                    views.setViewVisibility(R.id.widget_single_snippet, View.GONE);
+                } else {
+                    views.setViewVisibility(R.id.widget_single_snippet, View.VISIBLE);
+                    views.setTextViewText(R.id.widget_single_snippet, snippet);
+                    views.setTextColor(R.id.widget_single_snippet, colors.bodyColor);
+                    views.setTextViewTextSize(R.id.widget_single_snippet, TypedValue.COMPLEX_UNIT_SP, bodySp);
+                    views.setInt(R.id.widget_single_snippet, "setMaxLines", maxLines);
+                }
             }
         } else {
             views.setViewVisibility(R.id.widget_empty_view, View.GONE);

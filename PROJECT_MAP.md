@@ -33,7 +33,7 @@
 
 - **`manifest.json`**: بيانات تطبيق الويب التقدمي (PWA) مع `theme_color: "#f4f6fa"` و `background_color: "#f4f6fa"` متناسقة مع خلفية التطبيق.
 
-- **`sw.js`**: عامل الخدمة (Service Worker) للتخزين المؤقت والعمل دون اتصال (`mafakrati-v10`).
+- **`sw.js`**: عامل الخدمة (Service Worker) للتخزين المؤقت والعمل دون اتصال (`mafakrati-v11`).
 
 - **`icon-192.png`**, **`icon-512.png`**: أيقونات التطبيق.
 
@@ -43,11 +43,11 @@
 - **`capacitor.config.json`**: إعدادات Capacitor (`appId: "com.mafakarti.notes"`, `appName: "مفكرتي"`, `webDir: "www"`).
 - **`scripts/copy-www.mjs`**: سكربت ينسخ ملفات الويب الحالية من الجذر (`index.html`, `styles.css`, `app.js`, `manifest.json`, `sw.js`, `icon-192.png`, `icon-512.png`) إلى مجلد `www/` أثناء البناء دون تعديل أو حذف ملفات الجذر الخاصة بـ GitHub Pages.
 - **`android/`**: مشروع أندرويد النظيف المولّد عبر Capacitor باسم «مفكرتي» ومعرّف `com.mafakarti.notes`، ويتضمن 3 ويدجات أصلية للشاشة الرئيسية:
-  - `WidgetBridgePlugin.java` و `MainActivity.java`: جسر Capacitor محلي يحفظ جميع الملاحظات غير المحذوفة (`isPinned` + التصنيفات) كـ `JSON` في `SharedPreferences` (`mafakarti_widget_prefs`)، ويدعم فتح ملاحظة محددة أو محرر ملاحظة جديدة من الويدجت عبر `consumePendingAction`، وطلب التثبيت المباشر عبر `requestPinWidget`.
-  - `WidgetConfigActivity.java` و `WidgetConfigHelper.java`: شاشة إعدادات مستقلة لكل ويدجت (`appWidgetId`) تدعم `reconfigurable` مع معاينة حية للثيمات والأنماط والخطوط والفلترة (المثبتة / تصنيف محدد / اختيار يدوي).
-  - `MafakartiWidgetProvider.java` («ملاحظة مربعة 2×2») و `MafakartiTallWidgetProvider.java` («بطاقة طويلة 2×3») مع `MafakartiWidgetService.java`: عرض قوائم المهام بأسطر مستقلة (`☐` / `☑`) وخط أكبر وعنوان بسطرين وتعديل الأسطر ديناميكياً حسب الارتفاع (`onAppWidgetOptionsChanged`).
-  - `NotionStyleWidgetProvider.java` و `NotionStyleWidgetService.java` («قائمة سريعة — ستايل Notion 4×2»): تصميم داكن مطفي (`#1F1F1F`) أو ثيمات أخرى، ترويسة مخصّصة، قائمة صفحات واسعة تفتح الملاحظة مباشرة عند النقر، وزر `+` عائم لإنشاء ملاحظة جديدة فوراً.
-  - ملفات الموارد: `widget_mafakarti.xml`، `widget_note_item.xml`، `widget_notion.xml`، `widget_notion_item.xml`، `activity_widget_config.xml`، `mafakarti_widget_info.xml`، `mafakarti_tall_widget_info.xml`، `mafakarti_notion_widget_info.xml`، و `AndroidManifest.xml`.
+  - `WidgetBridgePlugin.java` و `MainActivity.java`: جسر Capacitor محلي يحفظ جميع الملاحظات غير المحذوفة (`isPinned` + التصنيفات) كـ `JSON` في `SharedPreferences` (`mafakarti_widget_prefs`)، ويدعم فتح ملاحظة محددة أو محرر ملاحظة جديدة من الويدجت عبر `consumePendingAction`، واسترجاع تعديلات قوائم المهام المعلّقة (`pendingChecklistToggles`) عبر `getAndClearPendingToggles()` قبل أي إعادة مزامنة، وطلب التثبيت المباشر عبر `requestPinWidget`.
+  - `WidgetConfigActivity.java` و `WidgetConfigHelper.java`: شاشة إعدادات مستقلة لكل ويدجت (`appWidgetId`) تدعم `reconfigurable` مع معاينة حية للثيمات (بنفسجي عصري داكن، لافندر فاتح، أسود مطفي، ورقي دافئ، أبيض كلاسيكي، أخضر هادئ، شفاف زجاجي فاتح وداكن، داكن ليلي، أصفر لاصق) والأنماط والخطوط والفلترة (المثبتة / تصنيف محدد / اختيار يدوي).
+  - `MafakartiWidgetProvider.java` («ملاحظة مربعة 2×2») و `MafakartiTallWidgetProvider.java` («بطاقة طويلة 2×3») مع `MafakartiWidgetService.java`: عرض قوائم المهام بأسطر تفاعلية مستقلة قابلة للنقر من خارج التطبيق عبر `PendingIntent.getBroadcast` (`ACTION_TOGGLE_CHECKLIST_ITEM`) مع علامة الصح `☑` وتسطير وتعتيم خفيف للنص المنجز، وشارة التصنيف أسفل العنوان بحجم أصغر حتى لا ينقص العنوان، وتعديل الأسطر ديناميكياً حسب الارتفاع (`onAppWidgetOptionsChanged`).
+  - `QuickListWidgetProvider.java` و `QuickListWidgetService.java` («قائمة سريعة 4×2»): يدعم جميع الثيمات بما فيها البنفسجي العصري واللافندر الفاتح و3 أشكال (صفوف بطاقات واسعة، مدمج بدون إطارات بفواصل خفيفة، شبكة بطاقات دائرية بعمودين)، وترويسة مخصّصة، وزر `+` عائم لإنشاء ملاحظة جديدة فوراً.
+  - ملفات الموارد: `widget_mafakarti.xml`، `widget_note_item.xml`، `widget_checklist_item.xml`، `widget_quick_list.xml`، `widget_quick_list_item.xml`، `widget_quick_list_compact_item.xml`، `widget_quick_list_badge_row.xml`، `activity_widget_config.xml`، `mafakarti_widget_info.xml`، `mafakarti_tall_widget_info.xml`، `mafakarti_quick_list_widget_info.xml`، و `AndroidManifest.xml`.
 - **`.github/workflows/build-apk.yml`**: مسار GitHub Actions يبني تلقائياً ملف `app-debug.apk` ويرفعه كـ Artifact باسم `mafakarti-debug-apk` عند `workflow_dispatch` أو `push` على فرع `main`.
 - **`.gitignore`**: يستثني `node_modules/` و `www/` ومخرجات بناء Gradle داخل `android/`.
 

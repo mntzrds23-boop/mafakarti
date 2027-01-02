@@ -38,23 +38,23 @@
             android:textDirection="rtl"
             android:textSize="15sp"
             android:textStyle="bold" />
-
-        <TextView
-            android:id="@+id/widget_item_category"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginStart="6dp"
-            android:background="@drawable/widget_category_bg"
-            android:ellipsize="end"
-            android:maxLines="1"
-            android:paddingStart="7dp"
-            android:paddingTop="2dp"
-            android:paddingEnd="7dp"
-            android:paddingBottom="2dp"
-            android:textColor="#5C4F41"
-            android:textDirection="rtl"
-            android:textSize="10.5sp" />
     </LinearLayout>
+
+    <TextView
+        android:id="@+id/widget_item_category"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="3dp"
+        android:background="@drawable/widget_category_bg"
+        android:ellipsize="end"
+        android:maxLines="1"
+        android:paddingStart="6dp"
+        android:paddingTop="1.5dp"
+        android:paddingEnd="6dp"
+        android:paddingBottom="1.5dp"
+        android:textColor="#5C4F41"
+        android:textDirection="rtl"
+        android:textSize="9.5sp" />
 
     <TextView
         android:id="@+id/widget_item_snippet"

@@ -1,36 +1,35 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
-    android:id="@+id/notion_item_root"
+    android:id="@+id/check_item_row"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:background="@drawable/widget_card_notion"
     android:gravity="center_vertical"
     android:layoutDirection="rtl"
+    android:minHeight="30dp"
     android:orientation="horizontal"
-    android:paddingStart="12dp"
-    android:paddingTop="11dp"
-    android:paddingEnd="12dp"
-    android:paddingBottom="11dp">
+    android:paddingTop="3dp"
+    android:paddingBottom="3dp">
 
     <TextView
-        android:id="@+id/notion_item_icon"
+        android:id="@+id/check_item_box"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:layout_marginEnd="10dp"
-        android:text="📄"
-        android:textSize="17sp" />
+        android:layout_marginEnd="7dp"
+        android:includeFontPadding="false"
+        android:text="☐"
+        android:textColor="#5C4F41"
+        android:textSize="16sp" />
 
     <TextView
-        android:id="@+id/notion_item_title"
+        android:id="@+id/check_item_text"
         android:layout_width="0dp"
         android:layout_height="wrap_content"
         android:layout_weight="1"
         android:ellipsize="end"
-        android:maxLines="1"
+        android:maxLines="2"
         android:textAlignment="viewStart"
-        android:textColor="#ECECEC"
+        android:textColor="#5C4F41"
         android:textDirection="rtl"
-        android:textSize="15.5sp"
-        android:textStyle="bold" />
+        android:textSize="13.5sp" />
 
 </LinearLayout>

@@ -122,6 +122,7 @@
                             android:textStyle="bold" />
                     </LinearLayout>
 
+                    <!-- Single/Default preview card -->
                     <LinearLayout
                         android:id="@+id/preview_card"
                         android:layout_width="match_parent"
@@ -152,12 +153,37 @@
                             android:textColor="#5C4F41"
                             android:textSize="13.5sp" />
                     </LinearLayout>
+
+                    <!-- Quick List live style preview container -->
+                    <LinearLayout
+                        android:id="@+id/preview_quick_list_box"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layoutDirection="rtl"
+                        android:orientation="vertical"
+                        android:visibility="gone" />
                 </LinearLayout>
+
+                <!-- Preview FAB for Quick List -->
+                <TextView
+                    android:id="@+id/preview_fab_add"
+                    android:layout_width="32dp"
+                    android:layout_height="32dp"
+                    android:layout_gravity="bottom|end"
+                    android:layout_margin="10dp"
+                    android:background="@drawable/widget_quick_list_fab_purple"
+                    android:gravity="center"
+                    android:includeFontPadding="false"
+                    android:text="+"
+                    android:textColor="#FFFFFF"
+                    android:textSize="18sp"
+                    android:textStyle="bold"
+                    android:visibility="gone" />
             </FrameLayout>
 
-            <!-- Notion-only Custom Header Title -->
+            <!-- Quick List Custom Header Title -->
             <LinearLayout
-                android:id="@+id/section_notion_title"
+                android:id="@+id/section_quick_list_title"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginBottom="16dp"
@@ -175,7 +201,7 @@
                     android:textStyle="bold" />
 
                 <EditText
-                    android:id="@+id/et_notion_title"
+                    android:id="@+id/et_quick_list_title"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:background="@drawable/widget_card_white"
@@ -209,10 +235,26 @@
                 android:padding="8dp">
 
                 <RadioButton
-                    android:id="@+id/rb_theme_notion"
+                    android:id="@+id/rb_theme_purple_dark"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:text="داكن مطفي — ستايل Notion (#1F1F1F)"
+                    android:text="بنفسجي عصري داكن (متناسق مع نيلي عصري)"
+                    android:textAlignment="viewStart"
+                    android:textColor="#111827" />
+
+                <RadioButton
+                    android:id="@+id/rb_theme_lavender"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="لافندر فاتح (بنفسجي هادئ)"
+                    android:textAlignment="viewStart"
+                    android:textColor="#111827" />
+
+                <RadioButton
+                    android:id="@+id/rb_theme_charcoal"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="أسود مطفي (#1F1F1F)"
                     android:textAlignment="viewStart"
                     android:textColor="#111827" />
 
@@ -225,18 +267,10 @@
                     android:textColor="#111827" />
 
                 <RadioButton
-                    android:id="@+id/rb_theme_dark"
+                    android:id="@+id/rb_theme_white"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:text="داكن ليلي"
-                    android:textAlignment="viewStart"
-                    android:textColor="#111827" />
-
-                <RadioButton
-                    android:id="@+id/rb_theme_yellow"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:text="أصفر لاصق"
+                    android:text="أبيض كلاسيكي"
                     android:textAlignment="viewStart"
                     android:textColor="#111827" />
 
@@ -265,13 +299,73 @@
                     android:textColor="#111827" />
 
                 <RadioButton
-                    android:id="@+id/rb_theme_white"
+                    android:id="@+id/rb_theme_dark"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:text="أبيض كلاسيكي"
+                    android:text="داكن ليلي"
+                    android:textAlignment="viewStart"
+                    android:textColor="#111827" />
+
+                <RadioButton
+                    android:id="@+id/rb_theme_yellow"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="أصفر لاصق"
                     android:textAlignment="viewStart"
                     android:textColor="#111827" />
             </RadioGroup>
+
+            <!-- Layout Style (Quick List Widget) -->
+            <LinearLayout
+                android:id="@+id/section_quick_list_style"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="16dp"
+                android:orientation="vertical"
+                android:visibility="gone">
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginBottom="8dp"
+                    android:text="شكل القائمة السريعة"
+                    android:textAlignment="viewStart"
+                    android:textColor="#111827"
+                    android:textSize="14sp"
+                    android:textStyle="bold" />
+
+                <RadioGroup
+                    android:id="@+id/rg_quick_list_style"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:background="@drawable/widget_card_white"
+                    android:padding="8dp">
+
+                    <RadioButton
+                        android:id="@+id/rb_ql_style_cards"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="قائمة صفوف واسعة (كل ملاحظة في بطاقة مستقلة مع زر +)"
+                        android:textAlignment="viewStart"
+                        android:textColor="#111827" />
+
+                    <RadioButton
+                        android:id="@+id/rb_ql_style_compact"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="مدمج / بدون إطارات (سطر ناعم بفواصل خفيفة)"
+                        android:textAlignment="viewStart"
+                        android:textColor="#111827" />
+
+                    <RadioButton
+                        android:id="@+id/rb_ql_style_badges"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="شبكة / بطاقات دائرية (عمودين أنيقين)"
+                        android:textAlignment="viewStart"
+                        android:textColor="#111827" />
+                </RadioGroup>
+            </LinearLayout>
 
             <!-- Layout Style (Note Widget) -->
             <LinearLayout
@@ -364,9 +458,9 @@
                 </LinearLayout>
             </LinearLayout>
 
-            <!-- Content Filter (Notion Widget) -->
+            <!-- Content Filter (Quick List Widget) -->
             <LinearLayout
-                android:id="@+id/section_notion_content"
+                android:id="@+id/section_quick_list_content"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginBottom="16dp"
@@ -384,7 +478,7 @@
                     android:textStyle="bold" />
 
                 <RadioGroup
-                    android:id="@+id/rg_notion_filter"
+                    android:id="@+id/rg_quick_list_filter"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:background="@drawable/widget_card_white"
@@ -417,7 +511,7 @@
 
                 <!-- Category Spinner -->
                 <LinearLayout
-                    android:id="@+id/box_notion_category"
+                    android:id="@+id/box_quick_list_category"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="8dp"
@@ -426,7 +520,7 @@
                     android:visibility="gone">
 
                     <Spinner
-                        android:id="@+id/spinner_notion_category"
+                        android:id="@+id/spinner_quick_list_category"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:minHeight="44dp" />
@@ -434,7 +528,7 @@
 
                 <!-- Manual Checkboxes -->
                 <LinearLayout
-                    android:id="@+id/box_notion_manual"
+                    android:id="@+id/box_quick_list_manual"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="8dp"

@@ -71,43 +71,44 @@
         android:paddingBottom="10dp"
         android:visibility="gone">
 
-        <LinearLayout
+        <TextView
+            android:id="@+id/widget_single_title"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:gravity="center_vertical"
+            android:ellipsize="end"
+            android:lineSpacingExtra="2dp"
+            android:maxLines="2"
+            android:textAlignment="viewStart"
+            android:textColor="#3B3126"
+            android:textDirection="rtl"
+            android:textSize="15.5sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:id="@+id/widget_single_category"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:background="@drawable/widget_category_bg"
+            android:ellipsize="end"
+            android:maxLines="1"
+            android:paddingStart="6dp"
+            android:paddingTop="1.5dp"
+            android:paddingEnd="6dp"
+            android:paddingBottom="1.5dp"
+            android:textColor="#5C4F41"
+            android:textDirection="rtl"
+            android:textSize="9.5sp" />
+
+        <LinearLayout
+            android:id="@+id/widget_single_checklist_container"
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_marginTop="6dp"
+            android:layout_weight="1"
             android:layoutDirection="rtl"
-            android:orientation="horizontal">
-
-            <TextView
-                android:id="@+id/widget_single_title"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:ellipsize="end"
-                android:lineSpacingExtra="2dp"
-                android:maxLines="2"
-                android:textAlignment="viewStart"
-                android:textColor="#3B3126"
-                android:textDirection="rtl"
-                android:textSize="15.5sp"
-                android:textStyle="bold" />
-
-            <TextView
-                android:id="@+id/widget_single_category"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginStart="6dp"
-                android:background="@drawable/widget_category_bg"
-                android:ellipsize="end"
-                android:maxLines="1"
-                android:paddingStart="7dp"
-                android:paddingTop="2dp"
-                android:paddingEnd="7dp"
-                android:paddingBottom="2dp"
-                android:textColor="#5C4F41"
-                android:textDirection="rtl"
-                android:textSize="10.5sp" />
-        </LinearLayout>
+            android:orientation="vertical"
+            android:visibility="gone" />
 
         <TextView
             android:id="@+id/widget_single_snippet"
