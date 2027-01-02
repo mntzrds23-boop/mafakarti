@@ -1,7 +1,10 @@
 package com.mafakarti.notes;
 
+import android.appwidget.AppWidgetManager;
+import android.content.ComponentName;
 import android.content.Context;
 import android.content.SharedPreferences;
+import android.os.Build;
 
 import com.getcapacitor.JSArray;
 import com.getcapacitor.JSObject;
@@ -69,6 +72,34 @@ public class WidgetBridgePlugin extends Plugin {
 
         JSObject result = new JSObject();
         result.put("synced", sanitized.length());
+        call.resolve(result);
+    }
+
+    @PluginMethod
+    public void requestPinWidget(PluginCall call) {
+        Context context = getContext();
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) {
+            JSObject result = new JSObject();
+            result.put("supported", false);
+            result.put("reason", "requires_android_8");
+            call.resolve(result);
+            return;
+        }
+
+        AppWidgetManager appWidgetManager = AppWidgetManager.getInstance(context);
+        if (appWidgetManager == null || !appWidgetManager.isRequestPinAppWidgetSupported()) {
+            JSObject result = new JSObject();
+            result.put("supported", false);
+            result.put("reason", "launcher_not_supported");
+            call.resolve(result);
+            return;
+        }
+
+        ComponentName provider = new ComponentName(context, MafakartiWidgetProvider.class);
+        boolean requested = appWidgetManager.requestPinAppWidget(provider, null, null);
+        JSObject result = new JSObject();
+        result.put("supported", true);
+        result.put("requested", requested);
         call.resolve(result);
     }
 }

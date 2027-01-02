@@ -340,6 +340,8 @@
         themeModeBtns: document.querySelectorAll('.theme-mode-btn'),
         readModeBtns: document.querySelectorAll('.read-mode-btn'),
         paletteBtns: document.querySelectorAll('.palette-btn'),
+        nativeWidgetSettingsGroup: document.getElementById('nativeWidgetSettingsGroup'),
+        pinWidgetBtn: document.getElementById('pinWidgetBtn'),
         exportZipBtn: document.getElementById('exportZipBtn'),
         exportJsonBtn: document.getElementById('exportJsonBtn'),
         importJsonBtn: document.getElementById('importJsonBtn'),
@@ -2620,7 +2622,32 @@
 
       els.toastActionBtn.addEventListener('click', undoDelete);
 
-      // Export / Import
+      // Export / Import & Native Widget Pin
+      if (els.pinWidgetBtn) {
+        els.pinWidgetBtn.addEventListener('click', async () => {
+          syncWidgetIfNative();
+          try {
+            const cap = window.Capacitor;
+            const widgetBridge = cap && cap.Plugins && cap.Plugins.WidgetBridge;
+            if (!widgetBridge || typeof widgetBridge.requestPinWidget !== 'function') {
+              showToast('هذه الميزة متاحة في تطبيق أندرويد فقط');
+              return;
+            }
+            const res = await widgetBridge.requestPinWidget();
+            if (res && res.supported && res.requested) {
+              closeSettingsModal();
+              showToast('تم إرسال طلب إضافة الويدجت للشاشة الرئيسية');
+            } else if (res && res.supported === false) {
+              showToast('مشغل الشاشة لا يدعم الإضافة المباشرة، أضف الويدجت من الشاشة الرئيسية');
+            } else {
+              showToast('تعذر إضافة الويدجت تلقائياً، جرب إضافته من قائمة الأدوات');
+            }
+          } catch {
+            showToast('تعذر طلب إضافة الويدجت حالياً');
+          }
+        });
+      }
+
       els.exportZipBtn.addEventListener('click', exportProjectZip);
       els.exportJsonBtn.addEventListener('click', exportNotesJson);
       els.importJsonBtn.addEventListener('click', () => els.importJsonInput.click());
@@ -2654,6 +2681,14 @@
       /* =========================================
          12. Initialize App
       ========================================= */
+      if (els.nativeWidgetSettingsGroup) {
+        const isNative = Boolean(
+          window.Capacitor &&
+            typeof window.Capacitor.isNativePlatform === 'function' &&
+            window.Capacitor.isNativePlatform()
+        );
+        els.nativeWidgetSettingsGroup.hidden = !isNative;
+      }
       applyThemeAndLayout();
       renderNotes();
       syncWidgetIfNative();
