@@ -1,0 +1,414 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="#F4F6FA"
+    android:layoutDirection="rtl"
+    android:orientation="vertical">
+
+    <!-- Top App Bar -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:background="#FFFFFF"
+        android:elevation="2dp"
+        android:gravity="center_vertical"
+        android:layoutDirection="rtl"
+        android:orientation="horizontal"
+        android:paddingStart="16dp"
+        android:paddingTop="14dp"
+        android:paddingEnd="16dp"
+        android:paddingBottom="14dp">
+
+        <ImageView
+            android:layout_width="28dp"
+            android:layout_height="28dp"
+            android:contentDescription="@string/app_name"
+            android:src="@drawable/mafakarti_logo" />
+
+        <TextView
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="10dp"
+            android:layout_weight="1"
+            android:text="@string/widget_config_title"
+            android:textAlignment="viewStart"
+            android:textColor="#111827"
+            android:textDirection="rtl"
+            android:textSize="18sp"
+            android:textStyle="bold" />
+    </LinearLayout>
+
+    <ScrollView
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:fillViewport="true">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layoutDirection="rtl"
+            android:orientation="vertical"
+            android:padding="16dp">
+
+            <!-- Live Preview -->
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="8dp"
+                android:text="معاينة حية"
+                android:textAlignment="viewStart"
+                android:textColor="#4B5563"
+                android:textSize="13sp"
+                android:textStyle="bold" />
+
+            <FrameLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="18dp"
+                android:background="#E2E8F0"
+                android:padding="14dp">
+
+                <LinearLayout
+                    android:id="@+id/preview_root"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:background="@drawable/widget_bg_cream"
+                    android:layoutDirection="rtl"
+                    android:orientation="vertical"
+                    android:padding="12dp">
+
+                    <LinearLayout
+                        android:id="@+id/preview_header"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:gravity="center_vertical"
+                        android:layoutDirection="rtl"
+                        android:orientation="horizontal"
+                        android:paddingBottom="8dp">
+
+                        <ImageView
+                            android:layout_width="18dp"
+                            android:layout_height="18dp"
+                            android:contentDescription="@string/app_name"
+                            android:src="@drawable/mafakarti_logo" />
+
+                        <TextView
+                            android:id="@+id/preview_header_title"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="6dp"
+                            android:layout_weight="1"
+                            android:text="@string/app_name"
+                            android:textAlignment="viewStart"
+                            android:textColor="#3B3126"
+                            android:textSize="14sp"
+                            android:textStyle="bold" />
+
+                        <TextView
+                            android:id="@+id/preview_header_count"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:background="@drawable/widget_badge_cream"
+                            android:paddingStart="8dp"
+                            android:paddingTop="2dp"
+                            android:paddingEnd="8dp"
+                            android:paddingBottom="2dp"
+                            android:text="1 مثبتة"
+                            android:textColor="#B45309"
+                            android:textSize="11sp"
+                            android:textStyle="bold" />
+                    </LinearLayout>
+
+                    <LinearLayout
+                        android:id="@+id/preview_card"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:background="@drawable/widget_card_cream"
+                        android:layoutDirection="rtl"
+                        android:orientation="vertical"
+                        android:padding="10dp">
+
+                        <TextView
+                            android:id="@+id/preview_note_title"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:text="📌 مهام اليوم السريعة"
+                            android:textAlignment="viewStart"
+                            android:textColor="#3B3126"
+                            android:textSize="14sp"
+                            android:textStyle="bold" />
+
+                        <TextView
+                            android:id="@+id/preview_note_body"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="4dp"
+                            android:lineSpacingExtra="2dp"
+                            android:text="☑ مراجعة جدول الأعمال الصباحي&#10;☐ كتابة ملخص الأفكار الجديدة"
+                            android:textAlignment="viewStart"
+                            android:textColor="#5C4F41"
+                            android:textSize="12.5sp" />
+                    </LinearLayout>
+                </LinearLayout>
+            </FrameLayout>
+
+            <!-- Theme / Color -->
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="8dp"
+                android:text="اللون والثيم"
+                android:textAlignment="viewStart"
+                android:textColor="#111827"
+                android:textSize="14sp"
+                android:textStyle="bold" />
+
+            <RadioGroup
+                android:id="@+id/rg_theme"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="16dp"
+                android:background="@drawable/widget_card_white"
+                android:padding="8dp">
+
+                <RadioButton
+                    android:id="@+id/rb_theme_cream"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="ورقي دافئ / كريمي"
+                    android:textAlignment="viewStart"
+                    android:textColor="#111827" />
+
+                <RadioButton
+                    android:id="@+id/rb_theme_dark"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="داكن ليلي"
+                    android:textAlignment="viewStart"
+                    android:textColor="#111827" />
+
+                <RadioButton
+                    android:id="@+id/rb_theme_yellow"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="أصفر لاصق"
+                    android:textAlignment="viewStart"
+                    android:textColor="#111827" />
+
+                <RadioButton
+                    android:id="@+id/rb_theme_sage"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="أخضر هادئ"
+                    android:textAlignment="viewStart"
+                    android:textColor="#111827" />
+
+                <RadioButton
+                    android:id="@+id/rb_theme_glass_light"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="شفاف زجاجي فاتح"
+                    android:textAlignment="viewStart"
+                    android:textColor="#111827" />
+
+                <RadioButton
+                    android:id="@+id/rb_theme_glass_dark"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="شفاف زجاجي داكن"
+                    android:textAlignment="viewStart"
+                    android:textColor="#111827" />
+
+                <RadioButton
+                    android:id="@+id/rb_theme_white"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="أبيض كلاسيكي"
+                    android:textAlignment="viewStart"
+                    android:textColor="#111827" />
+            </RadioGroup>
+
+            <!-- Layout Style -->
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="8dp"
+                android:text="الشكل والنمط"
+                android:textAlignment="viewStart"
+                android:textColor="#111827"
+                android:textSize="14sp"
+                android:textStyle="bold" />
+
+            <RadioGroup
+                android:id="@+id/rg_style"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="16dp"
+                android:background="@drawable/widget_card_white"
+                android:padding="8dp">
+
+                <RadioButton
+                    android:id="@+id/rb_style_classic"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="كلاسيكي (ترويسة + بطاقات)"
+                    android:textAlignment="viewStart"
+                    android:textColor="#111827" />
+
+                <RadioButton
+                    android:id="@+id/rb_style_minimal"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="بسيط / مينيمال (الملاحظة فقط بمساحة كاملة)"
+                    android:textAlignment="viewStart"
+                    android:textColor="#111827" />
+
+                <RadioButton
+                    android:id="@+id/rb_style_sticky"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="ملاحظة لاصقة (عنوان بارز وخط أوضح)"
+                    android:textAlignment="viewStart"
+                    android:textColor="#111827" />
+
+                <RadioButton
+                    android:id="@+id/rb_style_glass"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="شفاف زجاجي (خلفية شبه شفافة)"
+                    android:textAlignment="viewStart"
+                    android:textColor="#111827" />
+            </RadioGroup>
+
+            <!-- Content Selection -->
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="8dp"
+                android:text="المحتوى المعروض"
+                android:textAlignment="viewStart"
+                android:textColor="#111827"
+                android:textSize="14sp"
+                android:textStyle="bold" />
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="16dp"
+                android:background="@drawable/widget_card_white"
+                android:padding="8dp">
+
+                <Spinner
+                    android:id="@+id/spinner_note"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:minHeight="44dp" />
+            </LinearLayout>
+
+            <!-- Font Size -->
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="8dp"
+                android:text="حجم الخط"
+                android:textAlignment="viewStart"
+                android:textColor="#111827"
+                android:textSize="14sp"
+                android:textStyle="bold" />
+
+            <RadioGroup
+                android:id="@+id/rg_font"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="16dp"
+                android:background="@drawable/widget_card_white"
+                android:orientation="horizontal"
+                android:padding="8dp">
+
+                <RadioButton
+                    android:id="@+id/rb_font_small"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:text="صغير"
+                    android:textColor="#111827" />
+
+                <RadioButton
+                    android:id="@+id/rb_font_medium"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:text="وسط"
+                    android:textColor="#111827" />
+
+                <RadioButton
+                    android:id="@+id/rb_font_large"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:text="كبير"
+                    android:textColor="#111827" />
+            </RadioGroup>
+
+            <!-- Show Header Toggle -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="16dp"
+                android:background="@drawable/widget_card_white"
+                android:gravity="center_vertical"
+                android:layoutDirection="rtl"
+                android:orientation="horizontal"
+                android:padding="12dp">
+
+                <TextView
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:text="إظهار شريط العنوان «مفكرتي»"
+                    android:textAlignment="viewStart"
+                    android:textColor="#111827"
+                    android:textSize="14sp" />
+
+                <androidx.appcompat.widget.SwitchCompat
+                    android:id="@+id/switch_show_header"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:checked="true" />
+            </LinearLayout>
+        </LinearLayout>
+    </ScrollView>
+
+    <!-- Bottom Action Bar -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:background="#FFFFFF"
+        android:elevation="4dp"
+        android:layoutDirection="rtl"
+        android:orientation="horizontal"
+        android:padding="12dp">
+
+        <Button
+            android:id="@+id/btn_save_widget"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginEnd="8dp"
+            android:layout_weight="2"
+            android:backgroundTint="#4F46E5"
+            android:text="حفظ وتطبيق"
+            android:textColor="#FFFFFF"
+            android:textStyle="bold" />
+
+        <Button
+            android:id="@+id/btn_cancel_widget"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:backgroundTint="#E5E7EB"
+            android:text="إلغاء"
+            android:textColor="#111827" />
+    </LinearLayout>
+</LinearLayout>

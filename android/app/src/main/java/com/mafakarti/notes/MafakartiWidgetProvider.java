@@ -6,13 +6,13 @@ import android.appwidget.AppWidgetProvider;
 import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
-import android.content.SharedPreferences;
 import android.net.Uri;
+import android.os.Bundle;
+import android.util.TypedValue;
 import android.view.View;
 import android.widget.RemoteViews;
 
-import org.json.JSONArray;
-import org.json.JSONException;
+import java.util.List;
 
 public class MafakartiWidgetProvider extends AppWidgetProvider {
 
@@ -23,6 +23,27 @@ public class MafakartiWidgetProvider extends AppWidgetProvider {
         }
         for (int appWidgetId : appWidgetIds) {
             updateSingleWidget(context, appWidgetManager, appWidgetId);
+        }
+    }
+
+    @Override
+    public void onAppWidgetOptionsChanged(
+            Context context,
+            AppWidgetManager appWidgetManager,
+            int appWidgetId,
+            Bundle newOptions
+    ) {
+        super.onAppWidgetOptionsChanged(context, appWidgetManager, appWidgetId, newOptions);
+        updateSingleWidget(context, appWidgetManager, appWidgetId);
+        appWidgetManager.notifyAppWidgetViewDataChanged(appWidgetId, R.id.widget_notes_list);
+    }
+
+    @Override
+    public void onDeleted(Context context, int[] appWidgetIds) {
+        super.onDeleted(context, appWidgetIds);
+        if (appWidgetIds == null) return;
+        for (int appWidgetId : appWidgetIds) {
+            WidgetConfigHelper.deleteConfig(context, appWidgetId);
         }
     }
 
@@ -45,17 +66,31 @@ public class MafakartiWidgetProvider extends AppWidgetProvider {
         context.sendBroadcast(updateIntent);
     }
 
-    private static void updateSingleWidget(Context context, AppWidgetManager appWidgetManager, int appWidgetId) {
+    public static void updateSingleWidget(
+            Context context,
+            AppWidgetManager appWidgetManager,
+            int appWidgetId
+    ) {
+        WidgetConfigHelper.WidgetConfig cfg = WidgetConfigHelper.loadConfig(context, appWidgetId);
+        WidgetConfigHelper.ThemeColors colors = WidgetConfigHelper.resolveThemeColors(cfg);
+        Bundle options = appWidgetManager.getAppWidgetOptions(appWidgetId);
+        int sizeTier = WidgetConfigHelper.resolveSizeTier(options);
+
+        List<WidgetConfigHelper.PinnedNote> notes =
+                WidgetConfigHelper.loadPinnedNotes(context, cfg.noteId);
+
         RemoteViews views = new RemoteViews(context.getPackageName(), R.layout.widget_mafakarti);
+        views.setInt(R.id.widget_root, "setBackgroundResource", colors.rootBgRes);
 
-        int pinnedCount = getPinnedNotesCount(context);
-        String countText = pinnedCount + " مثبتة";
-        views.setTextViewText(R.id.widget_count, countText);
+        boolean minimalOrSticky = WidgetConfigHelper.STYLE_MINIMAL.equals(cfg.style)
+                || WidgetConfigHelper.STYLE_STICKY.equals(cfg.style);
+        boolean showHeader = cfg.showHeader && !minimalOrSticky && sizeTier != WidgetConfigHelper.SIZE_SMALL;
 
-        boolean isEmpty = pinnedCount == 0;
-        views.setViewVisibility(R.id.widget_empty_view, isEmpty ? View.VISIBLE : View.GONE);
-        views.setViewVisibility(R.id.widget_notes_list, isEmpty ? View.GONE : View.VISIBLE);
-        views.setEmptyView(R.id.widget_notes_list, R.id.widget_empty_view);
+        views.setViewVisibility(R.id.widget_header, showHeader ? View.VISIBLE : View.GONE);
+        views.setTextColor(R.id.widget_title, colors.titleColor);
+        views.setTextColor(R.id.widget_count, colors.accentColor);
+        views.setInt(R.id.widget_count, "setBackgroundResource", colors.badgeBgRes);
+        views.setTextViewText(R.id.widget_count, notes.size() + " مثبتة");
 
         Intent launchIntent = new Intent(context, MainActivity.class);
         launchIntent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
@@ -65,29 +100,88 @@ public class MafakartiWidgetProvider extends AppWidgetProvider {
                 launchIntent,
                 PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE
         );
-
         views.setOnClickPendingIntent(R.id.widget_root, launchPendingIntent);
         views.setPendingIntentTemplate(R.id.widget_notes_list, launchPendingIntent);
 
-        Intent serviceIntent = new Intent(context, MafakartiWidgetService.class);
-        serviceIntent.putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, appWidgetId);
-        serviceIntent.setData(Uri.parse(serviceIntent.toUri(Intent.URI_INTENT_SCHEME)));
-        views.setRemoteAdapter(R.id.widget_notes_list, serviceIntent);
+        if (notes.isEmpty()) {
+            views.setViewVisibility(R.id.widget_empty_view, View.VISIBLE);
+            views.setViewVisibility(R.id.widget_single_container, View.GONE);
+            views.setViewVisibility(R.id.widget_notes_list, View.GONE);
+            views.setTextColor(R.id.widget_empty_view, colors.mutedColor);
+        } else if (notes.size() == 1 || sizeTier == WidgetConfigHelper.SIZE_SMALL) {
+            WidgetConfigHelper.PinnedNote note = notes.get(0);
+            views.setViewVisibility(R.id.widget_empty_view, View.GONE);
+            views.setViewVisibility(R.id.widget_notes_list, View.GONE);
+            views.setViewVisibility(R.id.widget_single_container, View.VISIBLE);
+
+            if (minimalOrSticky || sizeTier == WidgetConfigHelper.SIZE_SMALL) {
+                views.setInt(R.id.widget_single_container, "setBackgroundResource", 0);
+            } else {
+                views.setInt(R.id.widget_single_container, "setBackgroundResource", colors.cardBgRes);
+            }
+
+            float titleSp = WidgetConfigHelper.resolveTitleSp(cfg, sizeTier);
+            float bodySp = WidgetConfigHelper.resolveBodySp(cfg, sizeTier);
+
+            String rawTitle = note.title.isEmpty() ? "بدون عنوان" : note.title;
+            String displayTitle = note.icon.isEmpty() ? rawTitle : (note.icon + " " + rawTitle);
+            views.setTextViewText(R.id.widget_single_title, displayTitle);
+            views.setTextColor(R.id.widget_single_title, colors.titleColor);
+            views.setTextViewTextSize(R.id.widget_single_title, TypedValue.COMPLEX_UNIT_SP, titleSp);
+            views.setInt(
+                    R.id.widget_single_title,
+                    "setMaxLines",
+                    sizeTier == WidgetConfigHelper.SIZE_SMALL ? 1 : 2
+            );
+
+            if (note.category.isEmpty() || sizeTier == WidgetConfigHelper.SIZE_SMALL || minimalOrSticky) {
+                views.setViewVisibility(R.id.widget_single_category, View.GONE);
+            } else {
+                views.setViewVisibility(R.id.widget_single_category, View.VISIBLE);
+                views.setTextViewText(R.id.widget_single_category, note.category);
+                views.setTextColor(R.id.widget_single_category, colors.accentColor);
+                views.setInt(R.id.widget_single_category, "setBackgroundResource", colors.badgeBgRes);
+            }
+
+            int maxLines;
+            int maxChecklist;
+            boolean singleLine;
+            if (sizeTier == WidgetConfigHelper.SIZE_SMALL) {
+                maxLines = 2;
+                maxChecklist = 2;
+                singleLine = true;
+            } else if (sizeTier == WidgetConfigHelper.SIZE_MEDIUM) {
+                maxLines = 4;
+                maxChecklist = 4;
+                singleLine = false;
+            } else {
+                maxLines = 10;
+                maxChecklist = 8;
+                singleLine = false;
+            }
+
+            String snippet = WidgetConfigHelper.buildSnippet(note, maxChecklist, singleLine);
+            if (snippet.isEmpty()) {
+                views.setViewVisibility(R.id.widget_single_snippet, View.GONE);
+            } else {
+                views.setViewVisibility(R.id.widget_single_snippet, View.VISIBLE);
+                views.setTextViewText(R.id.widget_single_snippet, snippet);
+                views.setTextColor(R.id.widget_single_snippet, colors.bodyColor);
+                views.setTextViewTextSize(R.id.widget_single_snippet, TypedValue.COMPLEX_UNIT_SP, bodySp);
+                views.setInt(R.id.widget_single_snippet, "setMaxLines", maxLines);
+            }
+        } else {
+            views.setViewVisibility(R.id.widget_empty_view, View.GONE);
+            views.setViewVisibility(R.id.widget_single_container, View.GONE);
+            views.setViewVisibility(R.id.widget_notes_list, View.VISIBLE);
+
+            Intent serviceIntent = new Intent(context, MafakartiWidgetService.class);
+            serviceIntent.putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, appWidgetId);
+            serviceIntent.setData(Uri.parse(serviceIntent.toUri(Intent.URI_INTENT_SCHEME)));
+            views.setRemoteAdapter(R.id.widget_notes_list, serviceIntent);
+            views.setEmptyView(R.id.widget_notes_list, R.id.widget_empty_view);
+        }
 
         appWidgetManager.updateAppWidget(appWidgetId, views);
-    }
-
-    private static int getPinnedNotesCount(Context context) {
-        SharedPreferences prefs = context.getSharedPreferences(
-                WidgetBridgePlugin.PREFS_NAME,
-                Context.MODE_PRIVATE
-        );
-        String rawJson = prefs.getString(WidgetBridgePlugin.KEY_PINNED_NOTES, "[]");
-        try {
-            JSONArray array = new JSONArray(rawJson);
-            return array.length();
-        } catch (JSONException e) {
-            return 0;
-        }
     }
 }

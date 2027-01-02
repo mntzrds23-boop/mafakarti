@@ -1,15 +1,13 @@
 package com.mafakarti.notes;
 
+import android.appwidget.AppWidgetManager;
 import android.content.Context;
 import android.content.Intent;
-import android.content.SharedPreferences;
+import android.os.Bundle;
+import android.util.TypedValue;
 import android.view.View;
 import android.widget.RemoteViews;
 import android.widget.RemoteViewsService;
-
-import org.json.JSONArray;
-import org.json.JSONException;
-import org.json.JSONObject;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -18,31 +16,25 @@ public class MafakartiWidgetService extends RemoteViewsService {
 
     @Override
     public RemoteViewsFactory onGetViewFactory(Intent intent) {
-        return new PinnedNotesFactory(getApplicationContext());
-    }
-
-    private static class WidgetNoteItem {
-        final String id;
-        final String title;
-        final String icon;
-        final String category;
-        final String snippet;
-
-        WidgetNoteItem(String id, String title, String icon, String category, String snippet) {
-            this.id = id;
-            this.title = title;
-            this.icon = icon;
-            this.category = category;
-            this.snippet = snippet;
-        }
+        int appWidgetId = intent.getIntExtra(
+                AppWidgetManager.EXTRA_APPWIDGET_ID,
+                AppWidgetManager.INVALID_APPWIDGET_ID
+        );
+        return new PinnedNotesFactory(getApplicationContext(), appWidgetId);
     }
 
     private static class PinnedNotesFactory implements RemoteViewsFactory {
         private final Context context;
-        private final List<WidgetNoteItem> items = new ArrayList<>();
+        private final int appWidgetId;
+        private final List<WidgetConfigHelper.PinnedNote> items = new ArrayList<>();
+        private WidgetConfigHelper.WidgetConfig config = new WidgetConfigHelper.WidgetConfig();
+        private WidgetConfigHelper.ThemeColors colors;
+        private int sizeTier = WidgetConfigHelper.SIZE_MEDIUM;
 
-        PinnedNotesFactory(Context context) {
+        PinnedNotesFactory(Context context, int appWidgetId) {
             this.context = context;
+            this.appWidgetId = appWidgetId;
+            this.colors = WidgetConfigHelper.resolveThemeColors(config);
         }
 
         @Override
@@ -71,31 +63,50 @@ public class MafakartiWidgetService extends RemoteViewsService {
                 return null;
             }
 
-            WidgetNoteItem note = items.get(position);
+            WidgetConfigHelper.PinnedNote note = items.get(position);
             RemoteViews row = new RemoteViews(context.getPackageName(), R.layout.widget_note_item);
+
+            if (WidgetConfigHelper.STYLE_MINIMAL.equals(config.style)) {
+                row.setInt(R.id.widget_item_root, "setBackgroundResource", 0);
+            } else {
+                row.setInt(R.id.widget_item_root, "setBackgroundResource", colors.cardBgRes);
+            }
+
+            float titleSp = WidgetConfigHelper.resolveTitleSp(config, sizeTier);
+            float bodySp = WidgetConfigHelper.resolveBodySp(config, sizeTier);
 
             String displayTitle = note.title.isEmpty() ? "بدون عنوان" : note.title;
             row.setTextViewText(R.id.widget_item_title, displayTitle);
+            row.setTextColor(R.id.widget_item_title, colors.titleColor);
+            row.setTextViewTextSize(R.id.widget_item_title, TypedValue.COMPLEX_UNIT_SP, titleSp);
 
-            if (note.icon.isEmpty()) {
+            if (note.icon.isEmpty() || WidgetConfigHelper.STYLE_MINIMAL.equals(config.style)) {
                 row.setViewVisibility(R.id.widget_item_icon, View.GONE);
             } else {
                 row.setViewVisibility(R.id.widget_item_icon, View.VISIBLE);
                 row.setTextViewText(R.id.widget_item_icon, note.icon);
             }
 
-            if (note.category.isEmpty()) {
+            if (note.category.isEmpty() || WidgetConfigHelper.STYLE_MINIMAL.equals(config.style)) {
                 row.setViewVisibility(R.id.widget_item_category, View.GONE);
             } else {
                 row.setViewVisibility(R.id.widget_item_category, View.VISIBLE);
                 row.setTextViewText(R.id.widget_item_category, note.category);
+                row.setTextColor(R.id.widget_item_category, colors.accentColor);
+                row.setInt(R.id.widget_item_category, "setBackgroundResource", colors.badgeBgRes);
             }
 
-            if (note.snippet.isEmpty()) {
+            int maxLines = sizeTier == WidgetConfigHelper.SIZE_LARGE ? 5 : 3;
+            int maxChecklist = sizeTier == WidgetConfigHelper.SIZE_LARGE ? 4 : 3;
+            String snippet = WidgetConfigHelper.buildSnippet(note, maxChecklist, false);
+            if (snippet.isEmpty()) {
                 row.setViewVisibility(R.id.widget_item_snippet, View.GONE);
             } else {
                 row.setViewVisibility(R.id.widget_item_snippet, View.VISIBLE);
-                row.setTextViewText(R.id.widget_item_snippet, note.snippet);
+                row.setTextViewText(R.id.widget_item_snippet, snippet);
+                row.setTextColor(R.id.widget_item_snippet, colors.bodyColor);
+                row.setTextViewTextSize(R.id.widget_item_snippet, TypedValue.COMPLEX_UNIT_SP, bodySp);
+                row.setInt(R.id.widget_item_snippet, "setMaxLines", maxLines);
             }
 
             Intent fillInIntent = new Intent();
@@ -127,58 +138,13 @@ public class MafakartiWidgetService extends RemoteViewsService {
 
         private void loadNotes() {
             items.clear();
-            SharedPreferences prefs = context.getSharedPreferences(
-                    WidgetBridgePlugin.PREFS_NAME,
-                    Context.MODE_PRIVATE
-            );
-            String rawJson = prefs.getString(WidgetBridgePlugin.KEY_PINNED_NOTES, "[]");
-            try {
-                JSONArray array = new JSONArray(rawJson);
-                for (int i = 0; i < array.length(); i++) {
-                    JSONObject obj = array.optJSONObject(i);
-                    if (obj == null) continue;
-
-                    String id = obj.optString("id", "");
-                    String title = obj.optString("title", "").trim();
-                    String icon = obj.optString("icon", "").trim();
-                    String category = obj.optString("category", "").trim();
-                    boolean isChecklist = obj.optBoolean("isChecklist", false);
-
-                    String snippet;
-                    if (isChecklist) {
-                        snippet = buildChecklistSnippet(obj.optJSONArray("checklistItems"));
-                    } else {
-                        snippet = obj.optString("content", "").trim().replaceAll("\\s+", " ");
-                    }
-
-                    items.add(new WidgetNoteItem(id, title, icon, category, snippet));
-                }
-            } catch (JSONException ignored) {
-                // Keep empty list on malformed JSON
+            config = WidgetConfigHelper.loadConfig(context, appWidgetId);
+            colors = WidgetConfigHelper.resolveThemeColors(config);
+            if (appWidgetId != AppWidgetManager.INVALID_APPWIDGET_ID) {
+                Bundle options = AppWidgetManager.getInstance(context).getAppWidgetOptions(appWidgetId);
+                sizeTier = WidgetConfigHelper.resolveSizeTier(options);
             }
-        }
-
-        private String buildChecklistSnippet(JSONArray checklistItems) {
-            if (checklistItems == null || checklistItems.length() == 0) {
-                return "";
-            }
-            StringBuilder sb = new StringBuilder();
-            int maxItems = Math.min(checklistItems.length(), 3);
-            for (int i = 0; i < maxItems; i++) {
-                JSONObject item = checklistItems.optJSONObject(i);
-                if (item == null) continue;
-                String text = item.optString("text", "").trim();
-                if (text.isEmpty()) continue;
-                boolean done = item.optBoolean("done", false);
-                if (sb.length() > 0) {
-                    sb.append("\n");
-                }
-                sb.append(done ? "☑ " : "☐ ").append(text);
-            }
-            if (checklistItems.length() > 3 && sb.length() > 0) {
-                sb.append("\n…");
-            }
-            return sb.toString();
+            items.addAll(WidgetConfigHelper.loadPinnedNotes(context, config.noteId));
         }
     }
 }
