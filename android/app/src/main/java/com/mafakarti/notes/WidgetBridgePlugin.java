@@ -22,11 +22,38 @@ public class WidgetBridgePlugin extends Plugin {
 
     public static final String PREFS_NAME = "mafakarti_widget_prefs";
     public static final String KEY_PINNED_NOTES = "pinned_notes_json";
+    public static final String KEY_ALL_NOTES = "all_notes_json";
+
+    public static final String EXTRA_WIDGET_ACTION = "mafakarti_widget_action";
+    public static final String EXTRA_NOTE_ID = "mafakarti_note_id";
+    public static final String ACTION_OPEN_NOTE = "open_note";
+    public static final String ACTION_NEW_NOTE = "new_note";
+
+    private static String pendingAction = "";
+    private static String pendingNoteId = "";
+
+    public static synchronized void setPendingAction(String action, String noteId) {
+        pendingAction = action != null ? action : "";
+        pendingNoteId = noteId != null ? noteId : "";
+    }
+
+    @PluginMethod
+    public void consumePendingAction(PluginCall call) {
+        JSObject result = new JSObject();
+        synchronized (WidgetBridgePlugin.class) {
+            result.put("action", pendingAction);
+            result.put("noteId", pendingNoteId);
+            pendingAction = "";
+            pendingNoteId = "";
+        }
+        call.resolve(result);
+    }
 
     @PluginMethod
     public void syncPinnedNotes(PluginCall call) {
         JSArray notesArray = call.getArray("notes");
-        JSONArray sanitized = new JSONArray();
+        JSONArray allSanitized = new JSONArray();
+        JSONArray pinnedSanitized = new JSONArray();
 
         if (notesArray != null) {
             for (int i = 0; i < notesArray.length(); i++) {
@@ -34,11 +61,14 @@ public class WidgetBridgePlugin extends Plugin {
                     JSONObject src = notesArray.getJSONObject(i);
                     if (src == null) continue;
 
+                    boolean isPinned = src.has("isPinned") ? src.optBoolean("isPinned", true) : true;
+
                     JSONObject item = new JSONObject();
                     item.put("id", src.optString("id", ""));
                     item.put("title", src.optString("title", ""));
                     item.put("content", src.optString("content", ""));
                     item.put("isChecklist", src.optBoolean("isChecklist", false));
+                    item.put("isPinned", isPinned);
 
                     JSONArray checklistSrc = src.optJSONArray("checklistItems");
                     JSONArray checklistOut = new JSONArray();
@@ -57,7 +87,11 @@ public class WidgetBridgePlugin extends Plugin {
                     item.put("category", src.optString("category", ""));
                     item.put("icon", src.optString("icon", ""));
                     item.put("updatedAt", src.optLong("updatedAt", 0L));
-                    sanitized.put(item);
+
+                    allSanitized.put(item);
+                    if (isPinned) {
+                        pinnedSanitized.put(item);
+                    }
                 } catch (JSONException ignored) {
                     // Skip malformed entry
                 }
@@ -66,12 +100,17 @@ public class WidgetBridgePlugin extends Plugin {
 
         Context context = getContext();
         SharedPreferences prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
-        prefs.edit().putString(KEY_PINNED_NOTES, sanitized.toString()).commit();
+        prefs.edit()
+                .putString(KEY_ALL_NOTES, allSanitized.toString())
+                .putString(KEY_PINNED_NOTES, pinnedSanitized.toString())
+                .commit();
 
         MafakartiWidgetProvider.notifyAllWidgets(context);
+        NotionStyleWidgetProvider.notifyAllWidgets(context);
 
         JSObject result = new JSObject();
-        result.put("synced", sanitized.length());
+        result.put("synced", pinnedSanitized.length());
+        result.put("total", allSanitized.length());
         call.resolve(result);
     }
 
@@ -95,7 +134,15 @@ public class WidgetBridgePlugin extends Plugin {
             return;
         }
 
-        ComponentName provider = new ComponentName(context, MafakartiWidgetProvider.class);
+        String widgetType = call.getString("type", "square");
+        Class<?> targetClass = MafakartiWidgetProvider.class;
+        if ("notion".equals(widgetType)) {
+            targetClass = NotionStyleWidgetProvider.class;
+        } else if ("tall".equals(widgetType)) {
+            targetClass = MafakartiTallWidgetProvider.class;
+        }
+
+        ComponentName provider = new ComponentName(context, targetClass);
         boolean requested = appWidgetManager.requestPinAppWidget(provider, null, null);
         JSObject result = new JSObject();
         result.put("supported", true);

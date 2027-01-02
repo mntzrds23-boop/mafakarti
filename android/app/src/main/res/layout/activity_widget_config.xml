@@ -27,6 +27,7 @@
             android:src="@drawable/mafakarti_logo" />
 
         <TextView
+            android:id="@+id/config_screen_title"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_marginStart="10dp"
@@ -137,22 +138,56 @@
                             android:text="📌 مهام اليوم السريعة"
                             android:textAlignment="viewStart"
                             android:textColor="#3B3126"
-                            android:textSize="14sp"
+                            android:textSize="15sp"
                             android:textStyle="bold" />
 
                         <TextView
                             android:id="@+id/preview_note_body"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:layout_marginTop="4dp"
-                            android:lineSpacingExtra="2dp"
+                            android:layout_marginTop="5dp"
+                            android:lineSpacingExtra="4dp"
                             android:text="☑ مراجعة جدول الأعمال الصباحي&#10;☐ كتابة ملخص الأفكار الجديدة"
                             android:textAlignment="viewStart"
                             android:textColor="#5C4F41"
-                            android:textSize="12.5sp" />
+                            android:textSize="13.5sp" />
                     </LinearLayout>
                 </LinearLayout>
             </FrameLayout>
+
+            <!-- Notion-only Custom Header Title -->
+            <LinearLayout
+                android:id="@+id/section_notion_title"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="16dp"
+                android:orientation="vertical"
+                android:visibility="gone">
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginBottom="8dp"
+                    android:text="عنوان الترويسة (مثل: المفضلات، الدراسة، المثبتة)"
+                    android:textAlignment="viewStart"
+                    android:textColor="#111827"
+                    android:textSize="14sp"
+                    android:textStyle="bold" />
+
+                <EditText
+                    android:id="@+id/et_notion_title"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:background="@drawable/widget_card_white"
+                    android:hint="المفضلات"
+                    android:inputType="text"
+                    android:maxLines="1"
+                    android:padding="12dp"
+                    android:textAlignment="viewStart"
+                    android:textColor="#111827"
+                    android:textColorHint="#9CA3AF"
+                    android:textSize="14sp" />
+            </LinearLayout>
 
             <!-- Theme / Color -->
             <TextView
@@ -172,6 +207,14 @@
                 android:layout_marginBottom="16dp"
                 android:background="@drawable/widget_card_white"
                 android:padding="8dp">
+
+                <RadioButton
+                    android:id="@+id/rb_theme_notion"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="داكن مطفي — ستايل Notion (#1F1F1F)"
+                    android:textAlignment="viewStart"
+                    android:textColor="#111827" />
 
                 <RadioButton
                     android:id="@+id/rb_theme_cream"
@@ -230,81 +273,175 @@
                     android:textColor="#111827" />
             </RadioGroup>
 
-            <!-- Layout Style -->
-            <TextView
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginBottom="8dp"
-                android:text="الشكل والنمط"
-                android:textAlignment="viewStart"
-                android:textColor="#111827"
-                android:textSize="14sp"
-                android:textStyle="bold" />
-
-            <RadioGroup
-                android:id="@+id/rg_style"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginBottom="16dp"
-                android:background="@drawable/widget_card_white"
-                android:padding="8dp">
-
-                <RadioButton
-                    android:id="@+id/rb_style_classic"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:text="كلاسيكي (ترويسة + بطاقات)"
-                    android:textAlignment="viewStart"
-                    android:textColor="#111827" />
-
-                <RadioButton
-                    android:id="@+id/rb_style_minimal"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:text="بسيط / مينيمال (الملاحظة فقط بمساحة كاملة)"
-                    android:textAlignment="viewStart"
-                    android:textColor="#111827" />
-
-                <RadioButton
-                    android:id="@+id/rb_style_sticky"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:text="ملاحظة لاصقة (عنوان بارز وخط أوضح)"
-                    android:textAlignment="viewStart"
-                    android:textColor="#111827" />
-
-                <RadioButton
-                    android:id="@+id/rb_style_glass"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:text="شفاف زجاجي (خلفية شبه شفافة)"
-                    android:textAlignment="viewStart"
-                    android:textColor="#111827" />
-            </RadioGroup>
-
-            <!-- Content Selection -->
-            <TextView
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginBottom="8dp"
-                android:text="المحتوى المعروض"
-                android:textAlignment="viewStart"
-                android:textColor="#111827"
-                android:textSize="14sp"
-                android:textStyle="bold" />
-
+            <!-- Layout Style (Note Widget) -->
             <LinearLayout
+                android:id="@+id/section_note_style"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginBottom="16dp"
-                android:background="@drawable/widget_card_white"
-                android:padding="8dp">
+                android:orientation="vertical">
 
-                <Spinner
-                    android:id="@+id/spinner_note"
+                <TextView
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:minHeight="44dp" />
+                    android:layout_marginBottom="8dp"
+                    android:text="الشكل والنمط"
+                    android:textAlignment="viewStart"
+                    android:textColor="#111827"
+                    android:textSize="14sp"
+                    android:textStyle="bold" />
+
+                <RadioGroup
+                    android:id="@+id/rg_style"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:background="@drawable/widget_card_white"
+                    android:padding="8dp">
+
+                    <RadioButton
+                        android:id="@+id/rb_style_classic"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="كلاسيكي (ترويسة + بطاقات)"
+                        android:textAlignment="viewStart"
+                        android:textColor="#111827" />
+
+                    <RadioButton
+                        android:id="@+id/rb_style_minimal"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="بسيط / مينيمال (الملاحظة فقط بمساحة كاملة)"
+                        android:textAlignment="viewStart"
+                        android:textColor="#111827" />
+
+                    <RadioButton
+                        android:id="@+id/rb_style_sticky"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="ملاحظة لاصقة (عنوان بارز وخط أوضح)"
+                        android:textAlignment="viewStart"
+                        android:textColor="#111827" />
+
+                    <RadioButton
+                        android:id="@+id/rb_style_glass"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="شفاف زجاجي (خلفية شبه شفافة)"
+                        android:textAlignment="viewStart"
+                        android:textColor="#111827" />
+                </RadioGroup>
+            </LinearLayout>
+
+            <!-- Content Selection (Note Widget) -->
+            <LinearLayout
+                android:id="@+id/section_note_content"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="16dp"
+                android:orientation="vertical">
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginBottom="8dp"
+                    android:text="المحتوى المعروض"
+                    android:textAlignment="viewStart"
+                    android:textColor="#111827"
+                    android:textSize="14sp"
+                    android:textStyle="bold" />
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:background="@drawable/widget_card_white"
+                    android:padding="8dp">
+
+                    <Spinner
+                        android:id="@+id/spinner_note"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:minHeight="44dp" />
+                </LinearLayout>
+            </LinearLayout>
+
+            <!-- Content Filter (Notion Widget) -->
+            <LinearLayout
+                android:id="@+id/section_notion_content"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="16dp"
+                android:orientation="vertical"
+                android:visibility="gone">
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginBottom="8dp"
+                    android:text="الملاحظات المعروضة في القائمة"
+                    android:textAlignment="viewStart"
+                    android:textColor="#111827"
+                    android:textSize="14sp"
+                    android:textStyle="bold" />
+
+                <RadioGroup
+                    android:id="@+id/rg_notion_filter"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:background="@drawable/widget_card_white"
+                    android:padding="8dp">
+
+                    <RadioButton
+                        android:id="@+id/rb_filter_pinned"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="كل الملاحظات المثبّتة"
+                        android:textAlignment="viewStart"
+                        android:textColor="#111827" />
+
+                    <RadioButton
+                        android:id="@+id/rb_filter_category"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="ملاحظات تصنيف محدد فقط"
+                        android:textAlignment="viewStart"
+                        android:textColor="#111827" />
+
+                    <RadioButton
+                        android:id="@+id/rb_filter_manual"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="اختيار ملاحظات معيّنة يدوياً"
+                        android:textAlignment="viewStart"
+                        android:textColor="#111827" />
+                </RadioGroup>
+
+                <!-- Category Spinner -->
+                <LinearLayout
+                    android:id="@+id/box_notion_category"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:background="@drawable/widget_card_white"
+                    android:padding="8dp"
+                    android:visibility="gone">
+
+                    <Spinner
+                        android:id="@+id/spinner_notion_category"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:minHeight="44dp" />
+                </LinearLayout>
+
+                <!-- Manual Checkboxes -->
+                <LinearLayout
+                    android:id="@+id/box_notion_manual"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:background="@drawable/widget_card_white"
+                    android:orientation="vertical"
+                    android:padding="10dp"
+                    android:visibility="gone" />
             </LinearLayout>
 
             <!-- Font Size -->
@@ -364,6 +501,7 @@
                 android:padding="12dp">
 
                 <TextView
+                    android:id="@+id/label_show_header"
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_weight="1"

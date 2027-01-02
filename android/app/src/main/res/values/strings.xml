@@ -4,8 +4,12 @@
     <string name="title_activity_main">مفكرتي</string>
     <string name="package_name">com.mafakarti.notes</string>
     <string name="custom_url_scheme">com.mafakarti.notes</string>
-    <string name="widget_name">مفكرتي - الملاحظات المثبّتة</string>
+    <string name="widget_name">مفكرتي - ملاحظة مربعة (2×2)</string>
+    <string name="widget_tall_name">مفكرتي - بطاقة طويلة (2×3)</string>
+    <string name="widget_notion_name">مفكرتي - قائمة سريعة (ستايل Notion) (4×2)</string>
     <string name="widget_config_title">تخصيص ويدجت مفكرتي</string>
-    <string name="widget_description">عرض الملاحظات المثبّتة وقوائم المهام من تطبيق مفكرتي</string>
+    <string name="widget_description">عرض الملاحظات المثبّتة وقوائم المهام بشكل مربع قابل لتغيير الحجم</string>
+    <string name="widget_tall_description">بطاقة طولية مريحة لقوائم المهام والملاحظات الطويلة</string>
+    <string name="widget_notion_description">قائمة سريعة أنيقة بستايل Notion مع زر إضافة فوري</string>
     <string name="widget_empty_message">ثبّت أي ملاحظة داخل مفكرتي لتظهر هنا</string>
 </resources>

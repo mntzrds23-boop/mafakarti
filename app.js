@@ -2623,30 +2623,72 @@
       els.toastActionBtn.addEventListener('click', undoDelete);
 
       // Export / Import & Native Widget Pin
-      if (els.pinWidgetBtn) {
-        els.pinWidgetBtn.addEventListener('click', async () => {
-          syncWidgetIfNative();
-          try {
-            const cap = window.Capacitor;
-            const widgetBridge = cap && cap.Plugins && cap.Plugins.WidgetBridge;
-            if (!widgetBridge || typeof widgetBridge.requestPinWidget !== 'function') {
-              showToast('هذه الميزة متاحة في تطبيق أندرويد فقط');
-              return;
-            }
-            const res = await widgetBridge.requestPinWidget();
-            if (res && res.supported && res.requested) {
-              closeSettingsModal();
-              showToast('تم إرسال طلب إضافة الويدجت للشاشة الرئيسية');
-            } else if (res && res.supported === false) {
-              showToast('مشغل الشاشة لا يدعم الإضافة المباشرة، أضف الويدجت من الشاشة الرئيسية');
-            } else {
-              showToast('تعذر إضافة الويدجت تلقائياً، جرب إضافته من قائمة الأدوات');
-            }
-          } catch {
-            showToast('تعذر طلب إضافة الويدجت حالياً');
+      const requestPinWidgetType = async (widgetType) => {
+        syncWidgetIfNative();
+        try {
+          const cap = window.Capacitor;
+          const widgetBridge = cap && cap.Plugins && cap.Plugins.WidgetBridge;
+          if (!widgetBridge || typeof widgetBridge.requestPinWidget !== 'function') {
+            showToast('هذه الميزة متاحة في تطبيق أندرويد فقط');
+            return;
           }
-        });
-      }
+          const res = await widgetBridge.requestPinWidget({ type: widgetType || 'square' });
+          if (res && res.supported && res.requested) {
+            closeSettingsModal();
+            showToast('تم إرسال طلب إضافة الويدجت للشاشة الرئيسية');
+          } else if (res && res.supported === false) {
+            showToast('مشغل الشاشة لا يدعم الإضافة المباشرة، أضف الويدجت من الشاشة الرئيسية');
+          } else {
+            showToast('تعذر إضافة الويدجت تلقائياً، جرب إضافته من قائمة الأدوات');
+          }
+        } catch {
+          showToast('تعذر طلب إضافة الويدجت حالياً');
+        }
+      };
+
+      ['pinWidgetBtn', 'pinTallWidgetBtn', 'pinNotionWidgetBtn'].forEach((btnId) => {
+        const btn = document.getElementById(btnId);
+        if (btn) {
+          btn.addEventListener('click', () => requestPinWidgetType(btn.dataset.widgetType));
+        }
+      });
+
+      const consumeWidgetActionIfNative = async () => {
+        try {
+          const cap = window.Capacitor;
+          if (!cap || typeof cap.isNativePlatform !== 'function' || !cap.isNativePlatform()) {
+            return;
+          }
+          const widgetBridge = cap.Plugins && cap.Plugins.WidgetBridge;
+          if (!widgetBridge || typeof widgetBridge.consumePendingAction !== 'function') {
+            return;
+          }
+          const res = await widgetBridge.consumePendingAction();
+          if (!res || !res.action) return;
+
+          if (res.action === 'new_note') {
+            closeSettingsModal();
+            closeCustomRead();
+            closeBookRead();
+            closeReadModal();
+            openNoteModal(null);
+          } else if (res.action === 'open_note' && res.noteId) {
+            const target = state.notes.find((n) => n && n.id === res.noteId && !isNoteDeleted(n));
+            if (target) {
+              closeSettingsModal();
+              closeNoteModal();
+              openNoteReadingView(target.id);
+            }
+          }
+        } catch {
+          /* Ignore widget deep-link errors */
+        }
+      };
+
+      window.addEventListener('mafakartiWidgetAction', consumeWidgetActionIfNative);
+      document.addEventListener('visibilitychange', () => {
+        if (!document.hidden) consumeWidgetActionIfNative();
+      });
 
       els.exportZipBtn.addEventListener('click', exportProjectZip);
       els.exportJsonBtn.addEventListener('click', exportNotesJson);
@@ -2692,4 +2734,5 @@
       applyThemeAndLayout();
       renderNotes();
       syncWidgetIfNative();
+      consumeWidgetActionIfNative();
     })();

@@ -48,8 +48,13 @@ public class MafakartiWidgetProvider extends AppWidgetProvider {
     }
 
     public static void notifyAllWidgets(Context context) {
+        notifyProviderClass(context, MafakartiWidgetProvider.class);
+        notifyProviderClass(context, MafakartiTallWidgetProvider.class);
+    }
+
+    private static void notifyProviderClass(Context context, Class<?> providerClass) {
         AppWidgetManager appWidgetManager = AppWidgetManager.getInstance(context);
-        ComponentName componentName = new ComponentName(context, MafakartiWidgetProvider.class);
+        ComponentName componentName = new ComponentName(context, providerClass);
         int[] appWidgetIds = appWidgetManager.getAppWidgetIds(componentName);
         if (appWidgetIds == null || appWidgetIds.length == 0) {
             return;
@@ -60,7 +65,7 @@ public class MafakartiWidgetProvider extends AppWidgetProvider {
         }
         appWidgetManager.notifyAppWidgetViewDataChanged(appWidgetIds, R.id.widget_notes_list);
 
-        Intent updateIntent = new Intent(context, MafakartiWidgetProvider.class);
+        Intent updateIntent = new Intent(context, providerClass);
         updateIntent.setAction(AppWidgetManager.ACTION_APPWIDGET_UPDATE);
         updateIntent.putExtra(AppWidgetManager.EXTRA_APPWIDGET_IDS, appWidgetIds);
         context.sendBroadcast(updateIntent);
@@ -71,7 +76,8 @@ public class MafakartiWidgetProvider extends AppWidgetProvider {
             AppWidgetManager appWidgetManager,
             int appWidgetId
     ) {
-        WidgetConfigHelper.WidgetConfig cfg = WidgetConfigHelper.loadConfig(context, appWidgetId);
+        WidgetConfigHelper.WidgetConfig cfg =
+                WidgetConfigHelper.loadConfig(context, appWidgetId, false);
         WidgetConfigHelper.ThemeColors colors = WidgetConfigHelper.resolveThemeColors(cfg);
         Bundle options = appWidgetManager.getAppWidgetOptions(appWidgetId);
         int sizeTier = WidgetConfigHelper.resolveSizeTier(options);
@@ -92,27 +98,39 @@ public class MafakartiWidgetProvider extends AppWidgetProvider {
         views.setInt(R.id.widget_count, "setBackgroundResource", colors.badgeBgRes);
         views.setTextViewText(R.id.widget_count, notes.size() + " مثبتة");
 
-        Intent launchIntent = new Intent(context, MainActivity.class);
-        launchIntent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
-        PendingIntent launchPendingIntent = PendingIntent.getActivity(
+        Intent templateIntent = new Intent(context, MainActivity.class);
+        templateIntent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
+        PendingIntent templatePendingIntent = PendingIntent.getActivity(
                 context,
                 appWidgetId,
-                launchIntent,
+                templateIntent,
                 PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE
         );
-        views.setOnClickPendingIntent(R.id.widget_root, launchPendingIntent);
-        views.setPendingIntentTemplate(R.id.widget_notes_list, launchPendingIntent);
+        views.setPendingIntentTemplate(R.id.widget_notes_list, templatePendingIntent);
 
         if (notes.isEmpty()) {
             views.setViewVisibility(R.id.widget_empty_view, View.VISIBLE);
             views.setViewVisibility(R.id.widget_single_container, View.GONE);
             views.setViewVisibility(R.id.widget_notes_list, View.GONE);
             views.setTextColor(R.id.widget_empty_view, colors.mutedColor);
+            views.setOnClickPendingIntent(R.id.widget_root, templatePendingIntent);
         } else if (notes.size() == 1 || sizeTier == WidgetConfigHelper.SIZE_SMALL) {
             WidgetConfigHelper.PinnedNote note = notes.get(0);
             views.setViewVisibility(R.id.widget_empty_view, View.GONE);
             views.setViewVisibility(R.id.widget_notes_list, View.GONE);
             views.setViewVisibility(R.id.widget_single_container, View.VISIBLE);
+
+            Intent singleLaunch = new Intent(context, MainActivity.class);
+            singleLaunch.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
+            singleLaunch.putExtra(WidgetBridgePlugin.EXTRA_WIDGET_ACTION, WidgetBridgePlugin.ACTION_OPEN_NOTE);
+            singleLaunch.putExtra(WidgetBridgePlugin.EXTRA_NOTE_ID, note.id);
+            PendingIntent singlePending = PendingIntent.getActivity(
+                    context,
+                    appWidgetId + 50000,
+                    singleLaunch,
+                    PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE
+            );
+            views.setOnClickPendingIntent(R.id.widget_root, singlePending);
 
             if (minimalOrSticky || sizeTier == WidgetConfigHelper.SIZE_SMALL) {
                 views.setInt(R.id.widget_single_container, "setBackgroundResource", 0);
@@ -128,11 +146,7 @@ public class MafakartiWidgetProvider extends AppWidgetProvider {
             views.setTextViewText(R.id.widget_single_title, displayTitle);
             views.setTextColor(R.id.widget_single_title, colors.titleColor);
             views.setTextViewTextSize(R.id.widget_single_title, TypedValue.COMPLEX_UNIT_SP, titleSp);
-            views.setInt(
-                    R.id.widget_single_title,
-                    "setMaxLines",
-                    sizeTier == WidgetConfigHelper.SIZE_SMALL ? 1 : 2
-            );
+            views.setInt(R.id.widget_single_title, "setMaxLines", 2);
 
             if (note.category.isEmpty() || sizeTier == WidgetConfigHelper.SIZE_SMALL || minimalOrSticky) {
                 views.setViewVisibility(R.id.widget_single_category, View.GONE);
@@ -143,24 +157,10 @@ public class MafakartiWidgetProvider extends AppWidgetProvider {
                 views.setInt(R.id.widget_single_category, "setBackgroundResource", colors.badgeBgRes);
             }
 
-            int maxLines;
-            int maxChecklist;
-            boolean singleLine;
-            if (sizeTier == WidgetConfigHelper.SIZE_SMALL) {
-                maxLines = 2;
-                maxChecklist = 2;
-                singleLine = true;
-            } else if (sizeTier == WidgetConfigHelper.SIZE_MEDIUM) {
-                maxLines = 4;
-                maxChecklist = 4;
-                singleLine = false;
-            } else {
-                maxLines = 10;
-                maxChecklist = 8;
-                singleLine = false;
-            }
+            int maxLines = WidgetConfigHelper.resolveDynamicMaxLines(options, showHeader, bodySp);
+            int maxChecklist = WidgetConfigHelper.resolveDynamicChecklistCount(options, showHeader, bodySp);
 
-            String snippet = WidgetConfigHelper.buildSnippet(note, maxChecklist, singleLine);
+            String snippet = WidgetConfigHelper.buildSnippet(note, maxChecklist);
             if (snippet.isEmpty()) {
                 views.setViewVisibility(R.id.widget_single_snippet, View.GONE);
             } else {
@@ -174,6 +174,7 @@ public class MafakartiWidgetProvider extends AppWidgetProvider {
             views.setViewVisibility(R.id.widget_empty_view, View.GONE);
             views.setViewVisibility(R.id.widget_single_container, View.GONE);
             views.setViewVisibility(R.id.widget_notes_list, View.VISIBLE);
+            views.setOnClickPendingIntent(R.id.widget_root, templatePendingIntent);
 
             Intent serviceIntent = new Intent(context, MafakartiWidgetService.class);
             serviceIntent.putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, appWidgetId);

@@ -96,9 +96,9 @@ public class MafakartiWidgetService extends RemoteViewsService {
                 row.setInt(R.id.widget_item_category, "setBackgroundResource", colors.badgeBgRes);
             }
 
-            int maxLines = sizeTier == WidgetConfigHelper.SIZE_LARGE ? 5 : 3;
-            int maxChecklist = sizeTier == WidgetConfigHelper.SIZE_LARGE ? 4 : 3;
-            String snippet = WidgetConfigHelper.buildSnippet(note, maxChecklist, false);
+            int maxLines = sizeTier == WidgetConfigHelper.SIZE_LARGE ? 6 : 4;
+            int maxChecklist = sizeTier == WidgetConfigHelper.SIZE_LARGE ? 6 : 4;
+            String snippet = WidgetConfigHelper.buildSnippet(note, maxChecklist);
             if (snippet.isEmpty()) {
                 row.setViewVisibility(R.id.widget_item_snippet, View.GONE);
             } else {
@@ -110,7 +110,8 @@ public class MafakartiWidgetService extends RemoteViewsService {
             }
 
             Intent fillInIntent = new Intent();
-            fillInIntent.putExtra("noteId", note.id);
+            fillInIntent.putExtra(WidgetBridgePlugin.EXTRA_WIDGET_ACTION, WidgetBridgePlugin.ACTION_OPEN_NOTE);
+            fillInIntent.putExtra(WidgetBridgePlugin.EXTRA_NOTE_ID, note.id);
             row.setOnClickFillInIntent(R.id.widget_item_root, fillInIntent);
 
             return row;
@@ -138,7 +139,7 @@ public class MafakartiWidgetService extends RemoteViewsService {
 
         private void loadNotes() {
             items.clear();
-            config = WidgetConfigHelper.loadConfig(context, appWidgetId);
+            config = WidgetConfigHelper.loadConfig(context, appWidgetId, false);
             colors = WidgetConfigHelper.resolveThemeColors(config);
             if (appWidgetId != AppWidgetManager.INVALID_APPWIDGET_ID) {
                 Bundle options = AppWidgetManager.getInstance(context).getAppWidgetOptions(appWidgetId);
